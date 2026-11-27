@@ -1,0 +1,1499 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+SPDX-FileCopyrightText: 2026 Sergei Egorov
+SPDX-License-Identifier: MIT
+-->
+  <head>
+    <meta charset="utf-8">
+    <title>SRFI 272: Pretty Printing</title>
+  <style>pre.example { margin-left: 2em; }</style>
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <style>
+     small { font-size: 0.875em; vertical-align: 2px; }
+     body  { line-height: 24px; }
+     pre  { font-family: inherit; line-height: 20px; }
+     table { border-collapse: separate; border-spacing: 1em 0; border-top: 0.5ex solid white; }
+     br.hsp { display: block; margin-bottom: 0.5ex; content: ""; }
+    </style>
+  </head>
+  <body>
+    <H2><a name="lp-srfi-272">Title</a></H2>
+
+Pretty Printing
+
+<h2>Author</h2>
+
+Sergei Egorov
+
+<h2 id="status">Status</h2>
+
+    <p>This SRFI is currently in <em>final</em> status.  Here is <a href="https://srfi.schemers.org/srfi-process.html">an explanation</a> of each status that a SRFI can hold.  To provide input on this SRFI, please send email to <code><a href="mailto:srfi+minus+272+at+srfi+dotschemers+dot+org">srfi-272@<span class="antispam">nospam</span>srfi.schemers.org</a></code>.  To subscribe to the list, follow <a href="https://srfi.schemers.org/srfi-list-subscribe.html">these instructions</a>.  You can access previous messages via the mailing list <a href="https://srfi-email.schemers.org/srfi-272/">archive</a>.</p>
+    <ul>
+      <li>Received: 2026-05-12</li>
+      <li>Draft #1 published: 2026-05-13</li>
+      <li>Draft #2 published: 2026-07-17</li>
+      <li>Draft #3 published: 2026-09-21</li>
+      <li>Draft #4 published: 2026-10-16</li>
+      <li>Finalized: 2026-11-01</li>
+    </ul>
+
+<h2 id="abstract">Abstract</h2>
+
+<p>
+  This SRFI follows the traditional Scheme model of pretty printing, which treats it as a
+  process distinct from general controlled formatting. While general-purpose formatters
+  often prioritize specialized presentation at the expense of machine-readability, Scheme’s
+  pretty-printers (such as those of SLIB and MIT Scheme) have traditionally treated
+  pretty printing as a variant of <code>write</code>, differing primarily in the insertion
+  of whitespace to make the presentation more palatable to humans. Common Lisp’s pretty-printer,
+  by contrast, fills two roles simultaneously by integrating pretty printing with both its
+  format facility and its generalized <code>write</code> procedures. This unified approach
+  offers great power, but at the cost of complexity that can make it difficult to use effectively.
+
+  We propose a specialized, layered approach, specifying five libraries of increasing functionality,
+  where all but the first are optional. The libraries are downward-compatible: more powerful libraries
+  satisfy all requirements of the simpler ones while adding new features. Implementors may
+  choose to support a maximum level of functionality appropriate for their systems. Integration with
+  monadic and string-based formatting libraries is supported.
+</p>
+
+<h2 id="toc">Table of contents</h2>
+<ul>
+  <li><a href="#rationale">Rationale</a></li>
+  <li>
+    <a href="#specification">Specification</a>
+    <ul>
+      <li><a href="#the-srfi-272-library">The (srfi 272) library</a></li>
+      <li><a href="#the-srfi-272-basic-library">The (srfi 272 basic) library</a></li>
+      <li><a href="#the-srfi-272-intermediate-library">The (srfi 272 intermediate) library</a></li>
+      <li><a href="#the-srfi-272-advanced-library">The (srfi 272 advanced) library</a></li>
+      <li><a href="#the-srfi-272-fancy-library">The (srfi 272 fancy) library</a></li>
+      <li><a href="#the-srfi-272-colorize-library">The (srfi 272 colorize) library</a></li>
+      <li><a href="#the-srfi-272-measure-library">The (srfi 272 measure) library</a></li>
+      <li><a href="#the-srfi-272-show-library">The (srfi 272 show) library</a></li>
+    </ul>
+  </li>
+  <li><a href="#references">References</a></li>
+  <li><a href="#implementation">Implementation</a></li>
+  <li><a href="#acknowledgements">Acknowledgements</a></li>
+  <li><a href="#copyright">Copyright</a></li>
+</ul>
+
+<h2 id="rationale">Rationale</h2>
+
+<p>
+  Pretty printing in Lisp traces its origins to the late 1960s with GRIND [<a href="#ref1">1</a>], a tool
+  designed to ‘grind’ function definitions into human-readable form for inspection and debugging.
+  Because Lisp consists entirely of S-expressions, early pretty printers could rely on
+  straightforward structural analysis of S-expression nesting
+  rather than on complex syntactic knowledge. This regularity made it possible to format code
+  consistently with relatively simple algorithms, establishing pretty printing as a specialized
+  activity distinct from ordinary output.
+</p>
+
+<p>
+  As Lisp dialects matured, two philosophical approaches emerged. The specialized approach,
+  found in MacLisp, Interlisp, and later in systems such as MIT Scheme and those using SLIB,
+  treated pretty printing as a variant of write whose purpose was to preserve machine-readability
+  while improving human readability through strategic whitespace. Output from these pretty printers
+  could always be read back by the Lisp reader to reconstruct an equal object, giving users
+  predictability, composability, and easy integration with editors like Emacs. This tradition
+  recognized that pretty printing served a narrow purpose: making code and data comprehensible
+  to programmers, not generating reports, tables, or prose.
+</p>
+
+<p>
+  Common Lisp chose a different path, deeply integrating pretty printing with <code>format</code>
+  and <code>write</code> variants through the <code>*print-pretty*</code> dynamic variable and
+  related printer controls. Influenced by work at Xerox PARC and codified in Common Lisp standard,
+  this integrated approach offered pretty printer dispatch tables, logical blocks for grouping
+  and conditional line breaks, format directives such as <code>~&lt;</code>..<code>~&gt;</code>,
+  and XP-style constraint-satisfaction formatting that optimized aesthetic criteria when choosing
+  line breaks [<a href="#ref2">2</a>]. The motivation was a single powerful framework capable of
+  handling everything from debug output to complex document generation, allowing users to employ
+  one system regardless of whether they were printing data, generating source code, or producing
+  formatted reports.
+</p>
+
+<p>
+  That power came at a cost. The interaction between <code>~&lt;</code>, <code>~@&lt;</code>,
+  <code>~:@&lt;</code>, and other format combinations proved notoriously difficult to master,
+  creating a steep learning curve. The generality of the system imposed overhead even for
+  simple cases, and conforming implementations demanded substantial engineering effort that
+  some implementors chose not to undertake. In practice, most programs either used basic <code>write</code>
+  with <code>*print-pretty*</code> set to true or avoided the sophisticated features entirely,
+  leaving much of the machinery unused.
+</p>
+
+<p>
+  Scheme, adhering to its minimalist philosophy, largely sidestepped this complexity.
+  Early Scheme reports did not specify a pretty printer, leaving implementations to devise
+  their own solutions. MIT Scheme provided pp as a straightforward command for code formatting,
+  SLIB offered portable pretty printing, Chez Scheme included customizable rules for special
+  forms, and Racket developed its own library. The community generally favored specialized
+  tools over monolithic frameworks, reflecting a broader preference for small, composable utilities.
+</p>
+
+<p>
+  More recently, <a href="https://srfi.schemers.org/srfi-166/">SRFI 166</a> introduced
+  monadic formatting inspired by Haskell's printing libraries. It uses functional combinators
+  rather than special variables or dispatch tables, treats formatting as a monadic computation,
+  and can target multiple backends. While it includes pretty printing capabilities, it is
+  fundamentally a formatting framework first and a pretty-printer second, demonstrating the
+  persistent tension between specialized and integrated approaches. Its sophistication
+  requires understanding the combinator model, which may be excessive for users who simply
+  want nicely formatted Scheme code.
+</p>
+
+<p>
+  These competing visions raise genuine questions about whether pretty printing and general
+  formatting should remain separate. Pretty-printing Scheme code demands output readable by <code>read</code>,
+  adherence to established conventions like keyword alignment, and focus on code structure.
+  General formatting often prioritizes human readability, custom layouts, and rich text features
+  such as tables and columns, goals that can conflict with code-oriented decisions.
+  A specialized pretty printer can offer a simple API like <code>pp</code> with no need for format strings,
+  combinators, or dispatch mechanisms, making it valuable for quickly inspecting data or
+  formatting code. It can also be highly optimized for S-expressions, using specialized
+  algorithms for width measurement and line breaking without carrying the overhead of
+  generality. Separation of concerns further eases maintenance, allowing code pretty printing
+  conventions to evolve independently of document formatting.
+</p>
+
+<p>
+  Yet integration has its own merits. A unified system ensures consistent behavior across all
+  output operations, sparing users from learning multiple models. Formatting combinators,
+  dispatch mechanisms, and layout algorithms can be shared between pretty printing and general
+  formatting, reducing overall code size. An integrated system handles hybrid cases more
+  naturally, such as data structures containing both code and human-readable text, or documents
+  that include pretty-printed code examples. Dispatch tables also let users define custom formatting
+  for new data types uniformly, whether those types represent code, data, or documents.
+</p>
+
+<p>
+  In this SRFI we propose a bare-bones <code>(srfi 272)</code> pretty printing library, accompanied
+  by optional libraries of increasing functionality: <code>(srfi 272 basic)</code>,
+  <code>(srfi 272 intermediate)</code>, <code>(srfi 272 advanced)</code>, and
+  <code>(srfi 272 fancy)</code>.
+
+  This layered design directly addresses the tension between these approaches by allowing flexible
+  implementation strategies that suit different needs and constraints. For example, the first
+  four libraries could be implemented as ‘views’ of the fifth, re-exporting progressively
+  larger sets of identifiers. Alternatively, the first three libraries could be implemented
+  by remapping their interfaces to an existing library, with the last two libraries omitted.
+  Yet another approach is to implement each library separately, so that no unnecessary code
+  is loaded or linked into an application. This progressive structure acknowledges that different
+  use cases have legitimately different needs rather than forcing all formatting through a single model.
+</p>
+
+<p>
+  The proposal is intended to cover a wide range of pretty-printing workflows. The bare-bones
+  and basic libraries serve the common case of quickly inspecting data structures or formatting
+  code with a simple API. The intermediate and advanced layers add richer control over presentation,
+  including custom rendering styles for various Scheme constructs. At the highest level, the fancy
+  library provides output to color-capable terminals and other enhanced capabilities. The specification
+  for file-based pretty printing includes provisions for preserving comments, addressing a practical
+  need that simple pretty-printers have historically neglected.
+</p>
+
+<p>
+  Furthermore, this design does not force integration with general formatting frameworks, but
+  enables it where desired.
+  The <code>make-pprint-generator</code> procedure in the advanced library may be used by
+  <a href="https://srfi.schemers.org/srfi-166/">SRFI 166</a> implementations to integrate
+  the proposed advanced pretty printer into its framework. This provides a bridge between
+  the specialized and integrated worlds, allowing Scheme systems to offer a simple pretty printing API
+  for most users while permitting sophisticated composition with monadic formatters when the
+  full power of SRFI 166 is warranted. Below is an example of how such an integration might look
+  (see the <code>(srfi 272 show)</code> library description below):
+</p>
+
+<pre><code>(define (pprinted obj . kv*)
+  (fn (width) ; default width is taken from show env
+    (let* ((ppe (append kv* (list pp-width width)))
+           (g (apply make-pprint-generator obj ppe)))
+      (let lp ((s (g)))
+        (if (eof-object? s)
+            nothing
+            (each s (fn () (lp (g)))))))))
+
+(show #t (pprinted x pp-code #t pp-max-tab 5))
+</code></pre>
+
+<p>
+  Integration with <a href="https://srfi.schemers.org/srfi-48/">SRFI 48</a> can be
+  achieved by substituting <code>pp</code> for <code>write</code> in the implementation
+  of the <code>~Y</code> directive.
+</p>
+
+<p>
+  <small>
+  Note: Although the exact details of how S-expressions are pretty-printed are not specified,
+  many points in this SRFI implicitly assume that a conventional Lisp/Scheme structural layout
+  is used. Its main features are: a single space for horizontal separation, no whitespace after
+  an opening parenthesis or before a closing parenthesis, and indentation that follows the
+  nesting of subexpressions. The References section contains links to relevant style guidelines
+  [<a href="#ref3">3</a>]&ndash;[<a href="#ref7">7</a>].
+  </small>
+</p>
+
+
+<h2 id="specification">Specification</h2>
+
+<p>
+Libraries described below have overlapping functionality and export identically named identifiers.
+Unless explicitly specified in the description of a particular library, there is no guarantee
+that an identically named identifier exported from two different libraries refers to the same binding.
+This means that importing two or more pretty-printing libraries into the same code may require
+explicit renaming of imported identifiers. In practice, as a rule, only one
+of the <code>(srfi 272)</code>, <code>(srfi 272 basic)</code>, <code>(srfi 272 intermediate)</code>,
+<code>(srfi 272 advanced)</code>, and <code>(srfi 272 fancy)</code> libraries should be
+directly or indirectly imported into the same code. Pick the level of functionality that your
+code needs and import the library that supports it; the alternative is to import with a
+prefix or to rename manually on import.
+</p>
+
+<p>
+While naming the libraries, we follow R7RS conventions; for R6RS systems, the numerical name segment should
+be prefixed with a colon, e.g. <code>(srfi :272 basic)</code>.
+</p>
+
+<p>
+Square brackets in procedure prototypes
+denote groups of optional arguments; if a group is followed by an ellipsis, the whole group may be repeated
+zero or more times. This is a shortcut notation used wherever a more traditional multiple-prototype
+notation would be inconvenient. We still use multiple-prototype notation when a difference in arity is
+semantically meaningful, e.g., when an extra argument changes the procedure from a getter to a setter.
+</p>
+
+<h3 id="the-srfi-272-library">The <code>(srfi 272)</code> library</h3>
+
+<p>
+  This library provides a minimalist view on pretty printing functionality.
+</p>
+
+<p>
+  <code>(<b>pp</b></code> <i>obj</i>&hairsp; [<i>port</i>&hairsp;]<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  Writes a pretty-printed representation of <i>obj</i>&thinsp; to the given port. If the port argument is missing, the value of
+  <code>(current-output-port)</code> is used. Whitespace is used to format the output within a system-dependent
+  column width. This width may depend on characteristics of the output port, such as the current width
+  of a terminal window, and may thus vary between calls. Alternatively, it may be a fixed internal value.
+  This width is a soft limit; the printer may write past the margin when printing indivisible tokens
+  (such as large exact numbers or symbols).
+</p>
+
+<p>
+  This library provides no guarantee of termination when printing objects that contain circular references.
+  For non-circular objects, it provides the same machine-readability guarantees as the implementation’s
+  <code>write</code> procedure. If an object can be written by <code>write</code> and then read back
+  by <code>read</code> to produce an equal object, then <code>pp</code> must also generate output
+  that can be read back to produce an equal object.
+</p>
+
+<p>
+  When producing its output, <code>pp</code> can assume that it is called right after a newline or
+  at the very first position of the output port. If this condition does not hold, the output
+  may be aligned incorrectly. The output is always followed by a terminating newline ending
+  the last line of the <i>obj</i>&thinsp; representation.
+</p>
+
+<h3 id="the-srfi-272-basic-library">The <code>(srfi 272 basic)</code> library</h3>
+
+<p>
+This optional library provides all the functionality of the <code>(srfi 272)</code> library,
+adding the procedures and parameters described below.
+
+The <code>pp</code> procedure maintains the same requirements and guarantees as described above
+in matters not related to the right margin and printing of shared and circular references.
+For these matters, it behaves as specified in the parameter descriptions below.
+</p>
+
+<p>
+  <code><b>pp-width</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  If set to an exact positive integer, this parameter specifies a soft right margin for <code>pp</code>,
+  measured in columns. For non-fixed-width fonts, a column is approximated by a standard unit
+  (e.g., ‘en’, the width of an en-dash). Some implementations may support values other than
+  exact positive integers; their interpretation is implementation-dependent.
+  The default value is implementation-dependent.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;<i>Note:</i> Width values observed in existing pretty printers are
+  in 72&ndash;80 range.
+</p>
+
+<p>
+  <code><b>pp-graph</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  If set to a true value, this parameter forces <code>pp</code> to use datum labels
+  (i.e. <code>#</code><i>N</i>&thinsp;<code>=</code> and <code>#</code><i>N</i>&thinsp;<code>#</code>)
+  to represent both shared and circular references. The default value is <code>#f</code>.
+</p>
+
+<p>
+  <code><b>pp-circle</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  This parameter is ignored if the <code>pp-graph</code> parameter is true.
+  If <code>pp-graph</code> is <code>#f</code> and <code>pp-circle</code> is true, <code>pp</code>
+  is forced to use datum labels to represent circular references only.
+  If both <code>pp-graph</code> and <code>pp-circle</code> are set to <code>#f</code>, <code>pp</code>
+  may fail to terminate when printing an object containing circular references.
+  The default value is <code>#t</code>.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;<i>Note:</i> Some existing pretty printers may not be able to
+  print only circular references; they always print circular and shared references
+  together. This behavior is conforming for R6RS-based systems, but not for R7RS-based
+  ones.
+</p>
+
+<p>
+  <code>(<b>pprint</b></code> <i>obj</i>&hairsp; [<i>port</i>&hairsp;]<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  Behaves as R7RS <code>write</code> with respect to shared and circular references (but see the Note above).
+  This is analogous to <code>pp</code> called in a context where <code>pp-graph</code> is <code>#f</code> and
+  <code>pp-circle</code> is true.
+  Current values of the <code>pp-graph</code> and <code>pp-circle</code> are neither used nor affected.
+</p>
+
+<p>
+  <code>(<b>pprint-shared</b></code> <i>obj</i>&hairsp; [<i>port</i>&hairsp;]<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  Behaves as R7RS <code>write-shared</code> with respect to shared and circular references.
+  Analogous to <code>pp</code> called with <code>pp-graph</code> set to true.
+  Current values of the <code>pp-graph</code> and <code>pp-circle</code> are neither used nor affected.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;This procedure is usually faster than <code>pprint</code>.
+</p>
+
+<p>
+  <code>(<b>pprint-simple</b></code> <i>obj</i>&hairsp; [<i>port</i>&hairsp;]<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  Behaves as R7RS <code>write-simple</code> with respect to shared and circular references.
+  Analogous to <code>pp</code> called with <code>pp-graph</code> and <code>pp-circle</code> set to <code>#f</code>.
+  Current values of the <code>pp-graph</code> and <code>pp-circle</code> are neither used nor affected.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;This procedure may loop indefinitely on circular objects. The reason it is offered is
+  speed: potentially, it is the fastest of the three.
+</p>
+
+
+<h3 id="the-srfi-272-intermediate-library">The <code>(srfi 272 intermediate)</code> library</h3>
+
+<p>
+This optional library provides all the functionality of the <code>(srfi 272 basic)</code> library,
+adding the arguments and parameters described below. The set of available functionality is an
+intersection of what is usually included in intermediate pretty-printers and, in many cases, can be
+mapped directly to existing implementation-specific libraries.
+
+The <code>pp</code> procedure maintains the same requirements and guarantees as specified previously,
+except in matters related to the printing of numbers and the imposition of level/length limits
+on the output. For these matters, it behaves as specified in the parameter descriptions below.
+</p>
+
+<p>
+  <code>(<b>pp</b></code> <i>obj</i>&thinsp; [<i>port</i>&hairsp;] [<i>key</i>&thinsp; <i>value</i>&thinsp;]&thinsp;&hellip;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  This extended variant of <code>pp</code> accepts additional keyword arguments in the
+  form of alternating key and value expressions. Each key expression should evaluate to a parameter object available through
+  this library (normally, they are just names of the parameters). Each value expression must evaluate to an object
+  acceptable as a value for the preceding parameter.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;When determining the value for a parameter, <code>pp</code> first scans its keyword arguments
+  from left to right. If a keyword equal to the parameter is found, the value following it is used; otherwise, the value
+  stored in the parameter itself is used.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;<i>Rationale:</i> This provides an alternative to wrapping a call to <code>pp</code> in
+  <code>parameterize</code>. It enables procedural abstractions, such as bundling parameters into configuration lists.
+</p>
+
+<p>
+  <code>(<b>pp*</b></code> <i>obj</i>&thinsp; [<i>port</i>&hairsp;] [<i>key</i>&thinsp; <i>value</i>&thinsp;]&thinsp;&hellip;
+  <i>kv-list</i>&hairsp;<code>)</code> &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  This variant of <code>pp</code> accepts keyword arguments followed by a final expression that should evaluate to a proper
+  list of alternating keys and values. This final list is effectively ‘spliced’ into the call, as if its contents were
+  passed to pp via <code>apply</code>. Example:
+</p>
+
+<pre><code>(<b>define</b> my-pp-config (list pp-width 120 pp-graph #t))
+(<b>pp*</b> x port my-pp-config)
+
+; ... has the same effect as:
+(<b>apply</b> <b>pp</b> x port my-pp-config)
+
+; .. and as:
+(<b>pp</b> x port pp-width 120 pp-graph #t)
+
+; and as (no procedural abstraction):
+(parameterize ([pp-width 120] [pp-graph #t])
+  (<b>pp</b> x port))
+</code></pre>
+
+<p>
+Note: The extended versions of <code>pp</code> gain no new printing behavior from the keyword argument mechanism itself;
+changes in behavior depend only on the parameter values, not on the method by which they are supplied.
+</p>
+
+<p>
+  <code>(<b>pprint</b></code> <i>obj</i>&thinsp; [<i>port</i>&hairsp;] [<i>key</i>&thinsp; <i>value</i>&thinsp;]&thinsp;&hellip;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br/>
+  <code>(<b>pprint-shared</b></code> <i>obj</i>&thinsp; [<i>port</i>&hairsp;] [<i>key</i>&thinsp; <i>value</i>&thinsp;]&thinsp;&hellip;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br/>
+  <code>(<b>pprint-simple</b></code> <i>obj</i>&thinsp; [<i>port</i>&hairsp;] [<i>key</i>&thinsp; <i>value</i>&thinsp;]&thinsp;&hellip;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  The <code>pprint</code>, <code>pprint-shared</code>, and <code>pprint-simple</code> procedures in this library are
+  also extended to accept keyword arguments (but not a final keyword argument list; <code>apply</code> should be used
+  for that purpose). The values for <code>pp-graph</code> and <code>pp-circle</code> that are hardwired into these
+  procedures take precedence over any values supplied via keyword arguments or parameters.
+</p>
+
+<p>
+  <code>(<b>pprint-file</b></code> <i>infile</i>&thinsp; [<i>outfile</i>&hairsp;] [<i>key</i>&thinsp; <i>value</i>&thinsp;]&thinsp;&hellip;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  This procedure reads code expressions from a text file named <i>infile</i>&thinsp; (a string), and
+  pretty prints the expressions it reads to a new text file named <i>outfile</i>&thinsp; (also a string).
+  If <i>outfile</i>&thinsp; is not specified,
+  the output is directed to the value of <code>(current-output-port)</code>. This procedure can be configured with
+  keyword arguments and parameters in the same manner as the <code>pprint</code> procedure.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;An implementation may preserve some original whitespace and comments from the
+  input file, but is not required to do so. If it does not preserve top-level comments or whitespace,
+  it should separate top-level expressions with a single empty line.
+</p>
+
+<p>
+  <code><b>pp-radix</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  If set to one of the exact integers 2, 8, 10, or 16, this parameter forces <code>pp</code>
+  to print exact numbers in the specified radix. For non-decimal radices, the corresponding <code>#b</code>,
+  <code>#o</code>, or <code>#x</code> prefix is automatically prepended to ensure the output is readable by <code>read</code>.
+  The effect of a non-decimal radix on inexact numbers, as well as the effect of radices other than those
+  explicitly listed, must be such that reading the printed number back in the same implementation produces
+  an <code>eqv?</code> numerical value. (A relaxed rule applies to NaNs: if the number being printed is a NaN,
+  it may be read back as a NaN with a different payload).<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;Systems supporting input and output of hexadecimal floats
+  (see <a href="https://srfi.schemers.org/srfi-270/">SRFI 270</a>) are encouraged to use it when
+  radix is set to 16.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;An implementation may support non-numerical values for <code>pp-radix</code>
+  to facilitate, among other things, preservation of the original lexical representation of numbers from
+  a source file, or to allow elements of a bytevector to be printed in hexadecimal while other numbers
+  are printed in decimal. The default is an implementation-specific value that makes <code>pp</code>
+  follow conventions of the implementation’s <code>write</code> procedure.
+</p>
+
+<p>
+<small>
+  Note: Common Lisp has two separate control variables, <code>*print-base*</code> and <code>*print-radix*</code>,
+  allowing one to control the numerical base and the printing of the numerical prefix separately. This proposal
+  combines them into a single parameter to ensure pretty-that pretty-printed numbers can always be read back
+  by <code>read</code>.
+</small>
+</p>
+
+<p>
+  <code><b>pp-level</b></code> &nbsp;&nbsp;<i>parameter</i><br/>
+  <code><b>pp-length</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  The <code>pp-level</code> parameter limits how deeply the printer descends into nested structures.
+  Its value should be either <code>#f</code> (the default, meaning no limit) or an exact nonnegative integer.
+  The object passed to the printer is at level 0; if it is a list or vector, its elements are at level 1,
+  their sub-elements at level 2, and so on. When the printer encounters a component at a level equal to or
+  exceeding this bound, it prints a ‘stub’ instead of recursing further. This restriction applies only to objects
+  with list-like syntax; atomic values such as booleans, symbols, strings, and numbers are unaffected.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;The <code>pp-length</code> parameter limits how many elements are shown inside any one
+  list, vector, or other list-like object. Its value should also be either <code>#f</code> (the default, meaning no
+  limit) or an exact non-negative integer. If an object contains more elements than permitted, the printer writes
+  the leading elements followed by a stub representing the remainder. For dotted lists, if the sequence contains exactly
+  as many elements as the limit, the terminating atom is printed instead of a stub.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;The appearance of these stubs is implementation-dependent. Some printers, following
+  Common Lisp tradition, use <code>#</code> for level-limit stubs, while others may use ‘shells’ of objects
+  with their contents replaced by an ellipsis (<code>...</code>). The length-limit stub may also vary but is
+  usually an ellipsis (<code>...</code>). The <code>(srfi 272 intermediate)</code> library offers no control
+  over the appearance of these stubs.
+</p>
+
+<p>
+<small>
+  Note: Perhaps counterintuitively, most existing pretty-printers do not treat reader macros such as
+  <code>'</code><i>obj</i>, <code>`</code><i>obj</i>, etc. the same way as their unabbreviated forms.
+  The <i>obj</i> following a reader macro prefix is often considered to be at the same nesting level
+  as the macro form itself. The intermediate library neither requires nor forbids this behavior, nor does it
+  provide parameters to control it. The only requirement is to treat read macros consistently
+  with respect to shared references and level/length limits. In particular,
+  no <code>#</code><i>N</i>&thinsp;<code>=</code> datum label should be printed if all its references are
+  invisible due to presentation limits, and no <code>#</code><i>N</i>&thinsp;<code>#</code> reference should
+  be printed without its corresponding definition label being visible. This rule should apply to all
+  compound objects, not only to the ones printed as reader macros.
+</small>
+</p>
+
+<p>
+  <code>(<b>pretty-style</b></code> <i>symbol</i>&hairsp;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br/>
+  <code>(<b>pretty-style</b></code> <i>symbol</i>&thinsp; <i>style</i>&hairsp;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  When printing Scheme code, the printer may follow established conventions for code presentation,
+  as found in tools like Emacs. Many special forms are formatted in idiosyncratic ways dictated by
+  their semantics, where different subforms play different roles. This procedure provides control
+  over the styling by allowing a user to associate a custom style with a form’s leading symbol
+  by copying a style associated with an existing symbol.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;If called with a single argument, this procedure returns the style object associated
+  with that symbol, or <code>#f</code> if no style is associated. A style is an opaque object,
+  distinct from <code>#f</code>.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;If called with two arguments, the procedure associates the given style (which may
+  be either a style object returned from a one-argument call or <code>#f</code>) with the given symbol. Providing
+  <code>#f</code> as the style value resets the formatting for forms starting with that symbol to an
+  implementation-specific default&mdash;the same default that is used for printing unknown forms.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;Although implementations are not required to implement custom styling control
+  via this mechanism (they can always return <code>#f</code>), they are encouraged to do so. If they do so,
+  they should ensure that their style objects are reusable and do not depend on the length of the symbols
+  with which they are associated.
+</p>
+
+<h3 id="the-srfi-272-advanced-library">The <code>(srfi 272 advanced)</code> library</h3>
+
+<p>
+  This optional library provides all the functionality of the <code>(srfi 272 intermediate)</code> library,
+  adding the procedures and parameters described below. The functionality provided is a union of features
+  commonly found in intermediate to advanced pretty-printers, and in many cases, implementation-specific
+  libraries can be mapped directly to this one.
+</p>
+
+<p>
+  The <code>pp</code>, <code>pp*</code>, <code>pprint</code>, <code>pprint-shared</code>, and
+  <code>pprint-simple</code> procedures maintain the same requirements and guarantees as specified
+  for the intermediate library, except where modified by the functionality described below.
+</p>
+
+<p>
+  The <code>pprint-file</code> procedure is enhanced in this library: it is required to pass
+  line comments and whitespace between top-level forms from the input to the output verbatim,
+  unless the <code>pp-decorate</code> parameter is set to <code>#f</code> (see detailed
+  description below).
+</p>
+
+<p>
+  The storage behind the <code>pretty-style</code> procedure is made explicit; the style objects
+  are no longer opaque. The details follow the description of the <code>pp-styles</code> parameter
+  below.
+</p>
+
+<p>
+  There is a new <code>pretty-hooks</code> procedure and <code>pp-hooks</code> parameter
+  for extending the domain of the pretty printer to new objects or customizing printing
+  of existing objects; see details below.
+</p>
+
+<p>
+  <code><b>pp-lines</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  This parameter limits the total number of lines printed. Its value should be either <code>#f</code>
+  (the default, meaning no limit) or an exact non-negative integer. If the limit is reached, printing
+  is terminated with a lines stub.
+</p>
+
+<p>
+  <code><b>pp-level-stub</b></code> &nbsp;&nbsp;<i>parameter</i><br/>
+  <code><b>pp-length-stub</b></code> &nbsp;&nbsp;<i>parameter</i><br/>
+  <code><b>pp-lines-stub</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  These parameters provide explicit control over the appearance of the stubs printed when
+  output is truncated due to the <code>pp-level</code>, <code>pp-length</code>, and
+  <code>pp-lines</code> limits, respectively. All three parameters accept string values (e.g.
+  <code>"#"</code> for level, <code>"..."</code> for length, and <code>".."</code> for
+  lines to achieve a Common Lisp-like appearance). The <code>pp-level-stub</code>
+  can also accept <code>#t</code>, which instructs the pretty-printer to use ‘shell’
+  representations of compound objects for the level stubs. For a level stub, the
+  object’s contents are replaced by the <code>pp-length-stub</code> string, as if the
+  objects are printed with <code>pp-length</code> set to <code>0</code>. If the
+  <code>pp-lines-stub</code> parameter is set to <code>#f</code>, the <code>pp-length-stub</code>
+  string is used instead. Following Common Lisp convention, all outstanding closing parentheses
+  should be printed immediately after a line stub, before the terminating newline (if any).
+</p>
+
+<p>
+  <small>
+    Note: implementors not tied by requirements of compatibility with historical models
+    are encouraged to use default stubs that make the abbreviated output unreadable
+    by <code>read</code>.
+    At the very least, the notations used should be unique enough to be recognized as stubs.
+    Possible candidates are Unicode ellipsis, <code>"&hellip;"</code>, mid dots <code>"&middot;&middot;&middot;"</code>,
+    or spaced dots <code>". . ."</code>; multiple hashes <code>"###"</code> also work.
+    Using traditional ellipsis <code>"..."</code> as a length/level stub makes it almost impossible
+    to view abbreviated syntax definitions; this is a major nuisance.
+  </small>
+</p>
+
+<p>
+  <code><b>pp-newline</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  If set to <code>#f</code>, this parameter suppresses the final newline
+  that is normally printed at the end of the output. The default value
+  is <code>#t</code>.
+</p>
+
+<p>
+  <code><b>pp-inline-width</b></code> &nbsp;&nbsp;<i>parameter</i><br/>
+  <code><b>pp-miser-width</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  These parameters accept <code>#f</code> or an exact nonnegative integer.
+  If <code>pp-inline-width</code> is an integer, it acts as a soft limit
+  on the width of complete subexpressions that would otherwise be printed
+  on a single line. This can be set to a value less than <code>pp-width</code>
+  to produce more natural-looking layouts. If it is set to <code>#f</code>,
+  single-line expressions receive no special treatment.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;If <code>pp-miser-width</code> is an integer,
+  it specifies a ‘miser mode’ zone near the right margin. Expressions printed
+  within this zone are formatted with minimal indentation to save horizontal space.
+  If it is set to <code>#f</code>, expressions near the right margin receive
+  no special treatment.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;The default values for both parameters are implementation-dependent.
+</p>
+
+<p>
+  <code><b>pp-indent</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  If set to an exact non-negative integer, this parameter informs the printer
+  that the output starts at the specified column. This is useful when embedding pretty-printed
+  text within a line that already contains content. All subsequent lines of the pretty-printed
+  output will be left-padded with spaces to ensure correct alignment relative to this initial
+  indentation. Implementations that track port columns may support non-numeric values for this
+  parameter. The default value is either <code>0</code> or an implementation-dependent
+  value that instructs the printer to use the current port column.
+</p>
+
+<p>
+  <code><b>pp-tab</b></code> &nbsp;&nbsp;<i>parameter</i><br/>
+  <code><b>pp-max-tab</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  These parameters, which accept exact non-negative integers, control indentation.
+  The <code>pp-tab</code> parameter specifies the number of columns by which the printer
+  indents the bodies of most forms (such as <code>let</code> expressions), relative to the start of
+  the form’s keyword. Note that since an opening parenthesis adds one column of indentation,
+  the total indent from the parenthesis will be <code>(pp-tab) + 1</code>.
+  A value of <code>0</code> aligns the body with the keyword.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;When formatting code, short keywords like <code>if</code>
+  may trigger a special layout where the first subexpression after the keyword appears
+  on the same line as the keyword, with subsequent subexpressions aligned under it.
+  This can lead to offsets greater than what <code>pp-tab</code> would dictate.
+  The <code>pp-max-tab</code> parameter puts an upper limit on these special offsets,
+  preventing long keywords from causing excessive rightward shifts. As before, offsets
+  are counted from the start column of the form’s keyword or first expression, not from
+  its opening parenthesis/bracket.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;The default values for both parameters are implementation-dependent.
+</p>
+
+<p>
+  <code><b>pp-code</b></code> &nbsp;&nbsp;<i>parameter</i><br/>
+  <code><b>pp-brackets</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  These boolean parameters provide <i>hints</i>&thinsp; to trigger specialized code-formatting behavior.
+  If <code>pp-code</code> is true, it signals that the input is an S-expression representing Scheme code,
+  allowing the printer to apply conventional code layout rules. Otherwise, no such special
+  formatting is assumed. Conforming implementations are encouraged, but not required, to act on this hint.
+  The default value is implementation-dependent.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;If <code>pp-brackets</code> is true, it hints that R6RS-style square
+  brackets <code>[]</code> should be selectively used as an alternative to parentheses when printing in
+  code mode. Implementations not supporting this feature in the reader are free to ignore the hint.
+  To ensure portability, a value of <code>#f</code> should disable bracket printing on
+  all implementations. The default is implementation-dependent.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;Note: See R6RS Appendix C for guidelines on the use of square brackets.
+</p>
+
+<p>
+  <code><b>pp-pretty</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  This boolean parameter is true by default. If set to <code>#f</code>,
+  all runs of continuous whitespace normally introduced by the pretty-printer are collapsed
+  into single spaces, producing a style similar to that of <code>write</code>.
+  Other pretty printing parameters not related to whitespace remain in effect.
+  The terminating newline is also omitted, regardless of the <code>pp-newline</code> setting.
+</p>
+
+<p>
+  <code><b>pp-color</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  If the implementation supports color-capable ports (e.g., ports connected to
+  ANSI X3.64 / ISO/IEC 6429 compatible terminals), this parameter can be used to request
+  that the printer use syntax highlighting when printing Scheme code
+  (see <code>pp-code</code> for discussion on code vs. data printing). If set to <code>#t</code>,
+  some built-in implementation-dependent color theme will be used.
+  For more control over colors, see the description of the <code>(srfi 272 colorize)</code>
+  library below. The default value of this parameter is <code>#f</code> (do not use color).<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;Implementations are encouraged to assess local color capabilities
+  to make sure the colors will be displayed faithfully, e.g. by inspecting local environment
+  variables. If an implementation cannot detect any color support, it should not by default
+  attempt to use color and just print without it (but see the colorize library for ways
+  to control this behavior).<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;Note that it can be useful to emit color sequences to ports
+  not connected to a terminal. One might want to aggregate output in string or file ports
+  to be later sent to a color-capable port, so implementations should not make decisions
+  based solely on capabilities of the port passed to the pretty-printer as an argument.
+</p>
+
+<p>
+  <code><b>pp-decorate</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  If set to <code>#f</code>, this parameter commands <code>pprint-file</code> to
+  ignore all comments in the input file, and to separate printed top-level expressions
+  with a single empty line. If set to <code>#t</code> (the default), <code>pprint-file</code>
+  should preserve line comments and whitespace between top-level expressions, passing it to
+  the output verbatim. There is no requirement to preserve block or S-expression comments,
+  but implementations are free to do so.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;Implementations are free to support non-boolean values
+  for this parameter to facilitate more faithful reproduction of some aspects of the
+  original source code.
+</p>
+
+<p>
+  <code><b>pp-emit</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  The value of this parameter must be a procedure accepting two arguments: a string and
+  a port. This procedure is used for all conventional output of the pretty printer, which
+  is all output except the special character sequences added by the colorizer; in most cases,
+  all output is conventional. The default value of the parameter is the standard <code>write-string</code>
+  procedure, but a user can substitute a different procedure to perform custom post-processing
+  of the output, such as adding line numbers.
+</p>
+
+<p>
+  <code><b>pp-tint</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  The value of this parameter must be a procedure accepting two arguments: a string and
+  a port. This procedure is used for all unconventional output of the pretty printer, which
+  is limited to special character sequences added by the colorizer.
+  The default value of the parameter is the standard <code>write-string</code>
+  procedure, but a user can substitute a different procedure to perform custom post-processing
+  of the output, such as filtering out the coloring.
+</p>
+
+<p>
+  <code><b>pp-styles</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  This parameter holds the internal style registry, which is managed by <code>pretty-style</code>,
+  making it explicit and directly accessible. It holds an opaque style registry object that can be
+  manipulated functionally via <code>add-pp-style</code>. This allows for side-effect-free manipulation and
+  enables capturing a snapshot of the registry for later use.
+</p>
+
+<p>
+  <code>(<b>add-pp-style</b></code> <i>style-registry</i>&thinsp; <i>symbol</i>&thinsp; <i>style</i>&hairsp;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  This procedure functionally updates a style registry object. It returns a new registry object reflecting the change,
+  leaving the original arguments unmodified. If the style argument is <code>#f</code>, it returns a registry where
+  the symbol has no associated style. Otherwise, style must be a valid style object, and the returned registry
+  will contain this new association, replacing any previous one for the given symbol.
+</p>
+
+<p>
+  <code>(<b>lookup-pp-style</b></code> <i>style-registry</i>&thinsp; <i>symbol</i>&hairsp;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  This procedure returns the style object associated with the given symbol in the style registry object,
+  or <code>#f</code> if no association exists.
+</p>
+
+<p>
+  This library makes the structure of a style object explicit. It is an improper list matching the
+  grammar below. Although the grammar is given as a printed representation, a style is a list, not a string.
+</p>
+
+<p>
+&langle;<i>style</i>&thinsp;&rangle; &xrarr;
+&nbsp;&nbsp;<code>(</code> <code>_</code> . &langle;<i>fmt-tail</i>&thinsp;&rangle; <code>)</code><br/>
+&langle;<i>fmt-tail</i>&thinsp;&rangle; &xrarr;
+&nbsp;&nbsp;<code>body</code> | <code>fill</code>
+| <code>dc<small>*</small></code> | <code>ec<small>*</small></code> | <code>fc<small>*</small></code> | <code>lc<small>*</small></code>
+| <code>(</code> <code>i?</code> . &langle;<i>fmt-tail</i>&thinsp;&rangle; <code>)</code>
+| <code>(</code> &langle;<i>fmt</i>&thinsp;&rangle; . &langle;<i>fmt-tail</i>&thinsp;&rangle; <code>)</code><br/>
+&langle;<i>fmt</i>&thinsp;&rangle; &xrarr;
+&nbsp;&nbsp;<code>i</code> | <code>d</code> | <code>e</code> | <code>f</code> | <code>l</code> | <code>h</code>
+| <code>dc</code> | <code>ec</code> | <code>fc</code> | <code>lc</code> | &langle;<i>fmt-tail</i>&thinsp;&rangle;
+</p>
+
+<p>
+  A style object acts as a pattern that is matched against an input form. If the form does not match the pattern,
+  the non-matching part is printed as a plain datum. All terminals in the grammar (except <code>i?</code>) match
+  any subform, and the printer will attempt to render that subform according to the specified method (see table below).
+  The <code>i?</code> terminal is special: if the corresponding subform is an identifier, <code>i?</code> is treated
+  as <code>i</code>; otherwise, the terminal is ignored, and matching continues with the same subform and the rest of the style pattern.
+</p>
+
+<table>
+  <tbody>
+    <tr><td><code>i</code></td><td>print as identifier (a bound variable)</td></tr>
+    <tr><td><code>d</code></td><td>print as datum (uncolored, no special formatting)</td></tr>
+    <tr><td><code>e</code></td><td>print as an expression</td></tr>
+    <tr><td><code>f</code></td><td>print as a formal parameter or a (possibly improper) list of formals</td></tr>
+    <tr><td><code>l</code></td><td>print as a literal or a list of literals</td></tr>
+    <tr><td><code>h</code></td><td>print as a definition head form (<code>i</code> or MIT-style list)</td></tr>
+    <tr><td><code>dc</code></td><td>print as a datum-expressions clause</td></tr>
+    <tr><td><code>ec</code></td><td>print as an expression-expressions clause (as in <code>cond</code>)</td></tr>
+    <tr><td><code>fc</code></td><td>print as a formals-expressions clause (as in <code>case-lambda</code>)</td></tr>
+    <tr><td><code>lc</code></td><td>print as a literals-expressions clause (as in <code>case</code>)</td></tr>
+    <tr><td><code>dc*</code></td><td>print as a list of <code>dc</code> clauses</td></tr>
+    <tr><td><code>ec*</code></td><td>print as a list of <code>ec</code> clauses</td></tr>
+    <tr><td><code>fc*</code></td><td>print as a list of <code>fc</code> clauses</td></tr>
+    <tr><td><code>lc*</code></td><td>print as a list of <code>lc</code> clauses</td></tr>
+    <tr><td><code>body</code></td><td>print as list of expressions, typically indented (as in <code>lambda</code>)</td></tr>
+    <tr><td><code>fill</code></td><td>print as compact list of expressions, filling lines (as in applications)</td></tr>
+  </tbody>
+</table>
+
+<p>Examples of common styles:</p>
+
+<table>
+  <tbody>
+    <tr><td><code>define</code></td><td><code>(_ h . body)</code></td></tr>
+    <tr><td><code>lambda</code></td><td><code>(_ f . body)</code></td></tr>
+    <tr><td><code>let</code></td><td><code>(_ i? fc* . body)</code></td></tr>
+    <tr><td><code>if</code></td><td><code>(_ . body)</code></td></tr>
+    <tr><td><code>or</code></td><td><code>(_ . fill)</code></td></tr>
+    <tr><td><code>do</code></td><td><code>(_ fc* ec . body)</code></td></tr>
+    <tr><td><code>cond</code></td><td><code>(_ . ec*)</code></td></tr>
+    <tr><td><code>case</code></td><td><code>(_ e . lc*)</code></td></tr>
+    <tr><td><code>when</code></td><td><code>(_ e . body)</code></td></tr>
+    <tr><td><code>guard</code></td><td><code>(_ (f . ec*) . body)</code></td></tr>
+    <tr><td><code>case-lambda</code></td><td><code>(_ . fc*)</code></td></tr>
+  </tbody>
+</table>
+
+<p>
+  <code>(<b>pretty-hook</b></code> <i>test</i>&hairsp;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br/>
+  <code>(<b>pretty-hook</b></code> <i>test</i>&thinsp; <i>hook</i>&hairsp;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  This procedure provides an interface for managing global <i>hooks</i>&mdash;special handlers for types
+  of Scheme objects that require custom printing logic (e.g., boxes or homogeneous numeric vectors).
+  It maintains a hook registry, an opaque object stored in the <code>pp-hooks</code> parameter.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;If called with one argument, it returns the hook object associated with the
+  test procedure, or <code>#f</code> if no association exists. A return value of <code>#t</code> indicates
+  that test is not a simple predicate but a procedure that returns a hook object upon a successful match.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;If called with two arguments, it associates a hook object with a test procedure
+  by changing the value of the <code>pp-hooks</code> parameter. If hook is <code>#t</code>, it signifies
+  that test is a procedure that returns a hook object.
+</p>
+
+<p>
+  <code><b>pp-hooks</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  The hook registry managed by <code>pretty-hook</code> is stored in this parameter.
+  It can be manipulated functionally via <code>add-pp-hook</code>, allowing for side-effect-free
+  updates and snapshots of the registry state.
+</p>
+
+<p>
+  <code>(<b>add-pp-hook</b></code> <i>hook-registry</i>&thinsp; <i>test</i>&thinsp; <i>hook</i>&hairsp;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  This procedure functionally updates a hook registry. If hook is <code>#f</code>, it returns a new registry
+  with no hook associated with the test procedure. If hook is a hook object, test is treated as a predicate,
+  and the returned registry contains this new association. If hook is <code>#t</code>, test is expected to be
+  a procedure that returns a hook on successful matches.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;New associations are added to the beginning of the registry’s testing order;
+  existing associations for the same test are replaced in place. The original arguments are not modified.
+</p>
+
+<p>
+  <code>(<b>lookup-pp-hook</b></code> <i>hook-registry</i>&thinsp; <i>test</i>&hairsp;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  This procedure returns the hook object associated with the given test in the hook registry. It returns <code>#t</code>
+  if the test is registered as a hook-returning procedure, and <code>#f</code> if no association exists.
+</p>
+
+<p>
+  <code>(<b>glst-pp-hook</b></code> <i>prefix</i>&thinsp; <i>cf</i>&thinsp; <i>xf</i>&thinsp; <i>suffix</i>&hairsp;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br/>
+  <code>(<b>bvec-pp-hook</b></code> <i>prefix</i>&thinsp; <i>lf</i>&thinsp; <i>rf</i>&thinsp; <i>suffix</i>&hairsp;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br/>
+  <code>(<b>atom-pp-hook</b></code> <i>shareable?</i>&thinsp; <i>wf</i>&thinsp; <i>df</i>&hairsp;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br/>
+  <code>(<b>rmac-pp-hook</b></code> <i>prefix</i>&thinsp; <i>ef</i>&thinsp; <i>xf</i>&hairsp;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  These procedures construct hook objects. A hook ‘explains’ a custom data type to the printer in terms it can understand,
+  by providing prefix/suffix strings and functions that allow the printer to treat the object as an abstract sequence
+  or an atomic value.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;The <code>glst-pp-hook</code> constructor creates a hook that views an input object in
+  terms of a generalized list. It provides a prefix string (e.g., <code>"#["</code>), a <i>cf</i>&thinsp; (conversion function) to convert
+  the object into a Scheme list, an <i>xf</i>&thinsp; (a reverse conversion function) to recreate the original object from a list,
+  and a suffix string (e.g., <code>"]"</code>).<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;The <code>bvec-pp-hook</code> constructor creates a hook that views an input object
+  in terms of a binary vector. It provides a prefix string, an <i>lf</i>&thinsp; (length function), an <i>rf</i>&thinsp; (a <code>vector-ref</code>-like reference function) returning a number, and a suffix string.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;The <code>atom-pp-hook</code> constructor creates a hook that views an input object as an
+  indivisible ‘atom.’ It provides a boolean flag indicating whether the object can be labeled with a datum label
+  when printed in <code>pp-graph</code> mode, a <i>wf</i>&thinsp; (width function) to calculate its printed length, and a
+  <i>df</i>&thinsp; (display function) that accepts an object and a radix, returning a list of strings and color symbols
+  for printing. This list should contain one or more strings, each string optionally preceded by a symbol identifying
+  its <i>semantic color</i>&thinsp; (more on this below).<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;The <code>rmac-pp-hook</code> constructor creates a hook that views an input object as a read
+  macro (like <code>'a</code> standing for <code>(quote a)</code>). It provides a prefix string (e.g., <code>"'"</code>),
+  an <i>ef</i>&thinsp; (extraction function, e.g., <code>cadr</code>), and an <i>xf</i>&thinsp; (a reverse of
+  the extraction function, e.g., <code>(lambda (x) (list 'quote x))</code>.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;The choice of which hook to use should be based on the desired printed representation,
+  not the object’s internal structure. For example, bit vectors that should be printed as <code>#*010110110</code>
+  cannot be described with <code>glist-pp-hook</code> or <code>bvec-pp-hook</code>, because those hooks
+  assume space-separated elements. Instead, such an object should be described with <code>atom-pp-hook</code>,
+  even though it is internally a sequence. The same principle applies to strings.
+</p>
+
+<p>
+  <code>(<b>make-pprint-generator</b></code> <i>obj</i>&thinsp; [<i>key</i>&thinsp; <i>value</i>&thinsp;]&thinsp;&hellip;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  This procedure returns a <a href="https://srfi.schemers.org/srfi-158/">SRFI 158</a>-compatible generator, delivering
+  the pretty-printed representation of <i>obj</i>&thinsp; one line at a time. All lines but the last one
+  are strings ending in a newline; whether the last string ends in a newline depends on the value of the <code>pp-newline</code>
+  parameter. Keyword parameters are processed in the usual way (see <code>pprint</code> for details).<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;If the <code>pp-color</code> parameter is set to a non-false value, the lines may include color sequences;
+  to filter them out post factum, one can override the <code>pp-tint</code> parameter.
+</p>
+
+<p>
+  <small>
+  Note: the <code>make-pprint-generator</code> procedure serves as an integration point for plugging the proposed
+  pretty printer into the <a href="https://srfi.schemers.org/srfi-166/">SRFI 166</a> framework;
+  see the <code>(srfi 272 show)</code> library below.
+  </small>
+</p>
+
+
+<h3 id="the-srfi-272-fancy-library">The <code>(srfi 272 fancy)</code> library</h3>
+
+<p>
+  This optional library provides all the functionality of the <code>(srfi 272 advanced)</code> library,
+  adding new features to the <code>pprint-file</code> procedure, and introducing a variant that
+  generates HTML output.
+  This library can be imported alongside the <code>(srfi 272 advanced)</code> library, in which
+  case all exported identifiers they share except for <code>pprint-file</code> will refer to the same
+  bindings.
+</p>
+
+<p>
+  In this library, the <code>pprint-file</code> procedure is further enhanced. If the <code>pp-decorate</code>
+  parameter is true, <code>pprint-file</code> is expected to preserve as many comments as possible,
+  including line comments within expressions, unless they interfere with line breaking decisions
+  made by the printer. Implementations are encouraged, but not required, to consider the location of
+  existing internal line comments when choosing where to insert line breaks. If <code>pp-decorate</code>
+  is <code>#f</code>, <code>pprint-file</code> should ignore all comments and separate top-level
+  expressions with a single empty line.
+</p>
+
+<p><small>
+  One way to preserve internal comments is to use a custom reader to collect their locations and pass
+  the resulting comment map to the printer via a custom value for the <code>pp-decorate</code> parameter.
+  The same effect can be achieved by using a reader that produces annotated abstract syntax trees (ASTs)
+  and having the printer accept this format alongside regular S-expressions.
+</small></p>
+
+<p>
+  While processing the head of the input file (lines before the first S-expression), <code>pprint-file</code>
+  in decoration mode should recognize a special ‘magic comment’ that follows the Emacs convention for
+  <a href="https://www.gnu.org/software/emacs/manual/html_node/emacs/Specifying-File-Variables.html">file-local variables</a>,
+  for example:
+</p>
+
+<pre><code>;; -*- mode: scheme; fill-column: 75; coding: utf-8; -*-
+</code></pre>
+
+<p>
+  It should parse the first such line it encounters and extract key-value pairs that can be interpreted
+  as pretty-printer parameters. Recognized keys include both standard Emacs variables and <code>pp-</code>
+  prefixed parameter names. The minimum supported set of mappings from file variable keys to parameters
+  is shown below as key-parameter pairs:
+</p>
+
+<table>
+  <tbody>
+    <tr><td><code>pp-width:</code></td><td><code>pp-width</code></td></tr>
+    <tr><td><code>fill-column:</code></td><td><code>pp-width</code></td></tr>
+    <tr><td><code>pp-inline-width:</code></td><td><code>pp-inline-width</code></td></tr>
+    <tr><td><code>pp-miser-width:</code></td><td><code>pp-miser-width</code></td></tr>
+    <tr><td><code>pp-tab:</code></td><td><code>pp-tab</code></td></tr>
+    <tr><td><code>pp-max-tab:</code></td><td><code>pp-max-tab</code></td></tr>
+    <tr><td><code>pp-brackets:</code></td><td><code>pp-brackets</code></td></tr>
+ </tbody>
+</table>
+
+<p>
+  The values for these variables should be numbers or the special symbols <code>t</code>
+  (for <code>#t</code>) and <code>nil</code> (for <code>#f</code>).
+  These values are converted to regular Scheme values and used to establish a file-scoped
+  configuration. This configuration takes precedence over the dynamic values of the
+  parameters but can be overridden by keyword arguments explicitly passed to
+  <code>pprint-file</code>.
+</p>
+
+<p>
+  Also, while processing top-level line comments, <code>pprint-file</code>
+  in decoration mode should recognize special ‘style comments’, extracting custom formatting
+  instructions embedded within them. This allows one to extend the pretty printer dynamically on a per-file
+  basis by assigning specific formatting rules to new identifiers. To be processed, a style comment should
+  have the following general structure:
+</p>
+<pre><code>;; * pp-styles:</code> <i>symbol</i> <code>:=</code> <i>style</i> [ <code>;</code> <i>symbol</i> <code>:=</code> <i>style</i> ... ]</pre>
+
+<p>
+    A style comment begins with one or more semicolons, followed by whitespace, followed by the
+    literal prefix <code>* pp-styles:</code>. This is immediately followed
+    by the target symbol&thinsp;—&thinsp;the Scheme identifier requiring custom layout
+    rules&thinsp;—&thinsp;which is bound via the literal assignment operator <code>:=</code> to its style value.
+    This value can be an inherited style, represented by a standalone symbol naming an already-styled
+    identifier such as <code>let</code> or <code>define</code>, or an explicit style object representation&thinsp;—&thinsp;
+    an S-expression starting with an underscore that conforms to the style object S-expression grammar
+    described above. Multiple assignments can be chained sequentially within a single comment by separating
+    them with a semicolon. Spaces and tabs are used as inter-token space in the usual way.
+    Examples:
+</p>
+  <p>Inheriting an existing style:</p>
+  <pre><code>; * pp-styles: my-let-macro := let</code></pre>
+
+  <p>Applying an explicit style definition:</p>
+  <pre><code>;; * pp-styles: define-widget := (_ i? . body)</code></pre>
+
+  <p>Chaining multiple style declarations on a single line:</p>
+  <pre><code>;;; * pp-styles: my-let := let; define-widget := (_ i? . body)</code>
+  </pre>
+
+<p>
+  <code>(<b>pprint-file/html</b></code> <i>infile</i>&thinsp; [<i>outfile</i>&hairsp;] [<i>key</i>&thinsp; <i>value</i>&thinsp;]&thinsp;&hellip;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  This procedure reads code expressions from a text file specified by <i>infile</i>&thinsp; (a string), and
+  pretty-prints the expressions it reads to a new HTML file specified by <i>outfile</i>&thinsp; (also a string).
+  If <i>outfile</i>&thinsp; is not specified,
+  the output is directed to the value of <code>(current-output-port)</code>. This procedure can be configured with
+  keyword arguments and parameters in the same manner as <code>pprint-file</code>.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;The requirements for preserving whitespace and comments are the same as for this
+  library’s <code>pprint-file</code>. The <code>pp-color</code> parameter is treated specially: if
+  color printing is requested, the coloring engine switches to emitting HTML <code>&lt;span&gt;</code> tags
+  with appropriate CSS classes or inline styles instead of terminal color sequences. The color theme and text
+  attributes are adapted for presentation in HTML.
+</p>
+
+
+<h3 id="the-srfi-272-colorize-library">The <code>(srfi 272 colorize)</code> library</h3>
+
+<p>
+  This optional library provides a comprehensive framework for adding color and text attributes to the
+  pretty printer’s output, primarily for ANSI-compatible terminals. It introduces facilities for detecting
+  terminal capabilities, generating appropriate SGR (Select Graphic Rendition) control sequences, and
+  mapping high-level semantic categories to specific visual styles.
+</p>
+
+<p>
+  This library can be imported alongside either the <code>(srfi 272 advanced)</code> or <code>(srfi 272 fancy)</code>
+  library, which accepts <i>semantic color mappers</i>, as defined by this library, as legal values of the
+  <code>pp-color</code> parameter.
+</p>
+
+<p>
+  The library employs a heuristic-based system to determine the host terminal’s color capabilities.
+  This logic is encapsulated in the <code>detect-sgr-tier</code> procedure and exposed through the
+  <code>sgr-support-tier</code> parameter.
+</p>
+
+<p>
+  <code>(<b>detect-sgr-tier</b>)</code>&nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  Probes the environment (inspecting variables like <code>TERM</code>, <code>COLORTERM</code>, <code>NO_COLOR</code>,
+  and <code>CLICOLOR_FORCE</code>) to determine the terminal’s SGR support level. It returns one of the following values:
+</p>
+
+<table>
+  <tr><td><code>#f</code></td><td>No ANSI SGR support is detected or it is explicitly disabled</td></tr>
+  <tr><td><code>0</code></td><td>Basic 16-color support (ANSI escape codes 30-37, 90-97)</td></tr>
+  <tr><td><code>1</code></td><td>256-color palette support</td></tr>
+  <tr><td><code>2</code></td><td>24-bit true color support (16 million colors)</td></tr>
+  <tr><td><code>3</code></td><td>Extended SGR support with additional attributes (colored underlines, etc.)</td></tr>
+</table>
+
+<p>
+  <code><b>sgr-support-tier</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  Holds the result of <code>(detect-sgr-tier)</code> by default. Users can <code>parameterize</code>
+  this to override the detected tier for a specific context, forcing the printer to generate
+  SGR sequences for a different capability level.
+</p>
+
+<p>
+  A set of procedures is provided to generate the raw SGR parameter strings for each support tier. They have
+  many optional parameters, shown in square brackets in the prototypes below:
+</p>
+
+<p>
+  <code>(<b>sgr0</b></code> <i>fg16</i>&thinsp; [<i>bold?</i>&thinsp; [<i>uline?</i>&thinsp; [<i>bg16</i>&thinsp;]]]<code>)</code>&nbsp;&nbsp;<i>procedure</i><br/>
+  <code>(<b>sgr1</b></code> <i>fg256</i>&thinsp; [<i>bold?</i>&thinsp; [<i>uline?</i>&thinsp; [<i>bg256</i>&thinsp;]]]<code>)</code>&nbsp;&nbsp;<i>procedure</i><br/>
+  <code>(<b>sgr2</b></code> <i>fgtrue</i>&thinsp; [<i>bold?</i>&thinsp; [<i>uline?</i>&thinsp; [<i>italic?</i>&thinsp; [<i>strike?</i>&thinsp; [<i>bgtrue</i>&thinsp;]]]]]<code>)</code>&nbsp;&nbsp;<i>procedure</i><br/>
+  <code>(<b>sgr3</b></code> <i>fgtrue</i>&thinsp; [<i>bold?</i>&thinsp; [<i>dim?</i>&thinsp; [<i>uline</i>&thinsp; [<i>italic?</i>&thinsp; [<i>strike?</i>&thinsp; [<i>bgtrue</i>&thinsp;]]]]]]<code>)</code>&nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  These procedures construct SGR parameter strings (the part between <code>ESC[</code> and <code>m</code>)
+  for tiers 0, 1, 2, and 3, respectively. They accept color specifications (
+    <code>0..15</code> for <i>fg16</i>&thinsp;/<i>bg16</i>&thinsp;,
+    <code>0..255</code> for <i>fg256</i>&thinsp;/<i>bg256</i>&thinsp;,
+    <code>0x000000..0xFFFFFF</code> for <i>fgtrue</i>&thinsp;/<i>bgtrue</i>&thinsp; #RRGGBB colors) and boolean flags for attributes
+  like bold and underline. The <code>sgr3</code> procedure accepts an advanced <i>uline</i>&thinsp;
+  values for styled underlines:
+</p>
+
+
+<table>
+  <tr><td><code>0</code> | <code>off</code></td><td>disable underline</td></tr>
+  <tr><td><code>1</code> | <code>#t</code> | <code>straight</code> | <code>_</code></td><td>straight underline</td></tr>
+  <tr><td><code>2</code> | <code>double</code> | <code>=</code></td><td>double underline</td></tr>
+  <tr><td><code>3</code> | <code>curly</code> | <code>~</code></td><td>curly underline</td></tr>
+  <tr><td><code>4</code> | <code>dotted</code> | <code>:</code></td><td>dotted underline</td></tr>
+  <tr><td><code>5</code> | <code>dashed</code> | <code>-</code></td><td>dashed underline</td></tr>
+  <tr><td><code>(</code>&langle;<i>type</i>&thinsp;&rangle; . &langle;<i>fgtrue</i>&thinsp;&rangle;<code>)</code></td><td>underline with specified type (see values above) and RGB color</td></tr>
+</table>
+
+<p>
+  To manage styles across different terminal capabilities, this library introduces the concept of an ANSI SGR
+  Bundle (ASB). An ASB is a vector of four SGR parameter strings, corresponding to tiers 0 through 3.
+</p>
+
+<p>
+  <code>(<b>make-asb</b></code> <i>s0</i>&thinsp; [<i>s1</i>&thinsp; [<i>s2</i>&thinsp; [<i>s3</i>&thinsp;]]]<code>)</code>&nbsp;&nbsp;<i>procedure</i><br/>
+  <code>(<b>asb-&gt;sgr-string</b></code> <i>asb</i>&thinsp; [<i>tier</i>&thinsp;]<code>)</code>&nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  The <code>make-asb</code> procedure constructs an ASB. If fewer than four arguments are provided, the last argument
+  is used to fill the remaining slots.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;The <code>asb-&gt;sgr-string</code> procedure renders an ASB into a full SGR escape sequence
+  (e.g., <code>"\x1B[31;1m"</code>) appropriate for the given <em>tier</em> (or the current value of
+  <code>sgr-support-tier</code>). It returns an empty string if color support is disabled.
+</p>
+
+<p>
+  <code>(<b>make-asb-palette</b></code> <i>asb</i>&thinsp; &hellip;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br/>
+  <code>(<b>asb-palette-ref</b></code> <i>palette</i>&thinsp; <i>i</i>&hairsp;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br/>
+  <code><b>default-asb-palette</b></code>&nbsp;&nbsp;<i>constant</i><br class="hsp"/>
+
+  The library assembles color bundles into palettes and maps semantic categories (such as <code>comment</code> or <code>number</code>)
+  to entries in those palettes. The <code>make-asb-palette</code> procedure accepts either 8 or 16 ASBs; if the rightmost
+  8 arguments are missing, the leftmost 8 arguments are copied over. It returns an opaque palette object.
+  The <code>asb-palette-ref</code> procedure returns the ASB stored at index <i>i</i>&thinsp;
+  (<code>0</code>&ndash;<code>15</code>).
+  A default 16-color palette, <code>default-asb-palette</code>, is provided.
+</p>
+
+<p>
+  <code>(<b>semantic-color-mapper?</b></code> <i>obj</i>&hairsp;<code>)</code>&nbsp;&nbsp;<i>procedure</i><br/>
+  <code>(<b>make-semantic-color-mapper</b></code> <i>palette</i>&thinsp; [<i>palette-mapper</i>&thinsp;]<code>)</code>&nbsp;&nbsp;<i>procedure</i><br/>
+  <code><b>default-semantic-color-mapper</b></code>&nbsp;&nbsp;<i>constant</i><br class="hsp"/>
+
+  A semantic color mapper is a procedure that receives a semantic color symbol (e.g., <code>string</code>, <code>keyword</code>)
+  and a <i>start?</i>&thinsp; flag and returns a string to be sent to the output port verbatim.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;The <code>make-semantic-color-mapper</code> procedure creates such a mapper by combining a palette with a
+  <i>palette-mapper</i>&thinsp; that maps semantic symbols to palette indices (if not given, a default mapping
+  is used, shown in the table below). The resulting mapper produces SGR escape sequences.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;A <code>default-semantic-color-mapper</code> is provided, which implements a reasonable default theme.
+</p>
+
+<p>
+  The table below shows semantic color symbols, their description, and palette indices for these symbols,
+  as mapped by the default <i>palette-mapper</i>&thinsp;.
+</p>
+
+<table>
+  <tbody>
+    <tr><td><code>comment</code></td><td>Comments</td><td>8 (gray)</td></tr>
+    <tr><td><code>char</code>, <code>string</code></td><td>Character and string literals</td><td>10 (green)</td></tr>
+    <tr><td><code>escape</code>, <code>char-escape</code>, <code>string-escape</code></td><td>Escape sequences</td><td>11 (yellow)</td></tr>
+    <tr><td><code>char-meta</code>, <code>string-meta</code></td><td>Metadata in chars/strings</td><td>2 (green)</td></tr>
+    <tr><td><code>symbol-escape</code></td><td>Escaped symbols</td><td>11 (yellow)</td></tr>
+    <tr><td><code>formal</code></td><td>Formal parameters</td><td>7 (light gray)</td></tr>
+    <tr><td><code>variable</code></td><td>Variables</td><td>default (no styling)</td></tr>
+    <tr><td><code>defined</code></td><td>Variables being defined</td><td>bold default</td></tr>
+    <tr><td><code>keyword</code></td><td>Keywords of special forms</td><td>12 (blue)</td></tr>
+    <tr><td><code>number</code></td><td>Numeric literals</td><td>13 (purple)</td></tr>
+    <tr><td><code>literal</code></td><td>Literal values</td><td>14 (teal)</td></tr>
+    <tr><td><code>literal-meta</code>, <code>meta</code></td><td>Metadata</td><td>6 (cyan)</td></tr>
+    <tr><td><code>directive</code></td><td>Directives</td><td>13 (purple)</td></tr>
+    <tr><td><code>paren</code></td><td>Parentheses</td><td>7 (light gray)</td></tr>
+    <tr><td><code>bracket</code></td><td>Brackets</td><td>default</td></tr>
+    <tr><td><code>warning</code></td><td>Warnings</td><td>1 (red)</td></tr>
+  </tbody>
+</table>
+
+<p>
+  Note that users may create semantic color mappers manually, bypassing <code>make-semantic-color-mapper</code>.
+  Manually created mappers are not limited to returning ANSI SGR sequences; for example, this is the mapper that may be
+  used to produce HTML markup:
+</p>
+
+<pre><code>(lambda (sc start?)
+  (if start?
+      (string-append "&lt;span class=\"" (symbol->string sc) "\"&gt;")
+      "&lt;/span&gt;"))
+</code></pre>
+
+<p>
+  <code>(<b>semantic-color-&gt;start-string</b></code> <i>sc</i>&thinsp; [<i>mapper</i>&thinsp; [<i>tier</i>&thinsp;]]<code>)</code>&nbsp;&nbsp;<i>procedure</i><br/>
+  <code>(<b>semantic-color-&gt;end-string</b></code> <i>sc</i>&thinsp; [<i>mapper</i>&thinsp; [<i>tier</i>&thinsp;]]<code>)</code>&nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  These are the high-level procedures used by the pretty printer’s emission layer. Given a semantic color
+  symbol <i>sc</i>&thinsp; (e.g., <code>comment</code>), they return the appropriate start sequence
+  (e.g., <code>"\x1B[90m"</code>) and end sequence (<code>"\x1B[0m"</code>) for the current support
+  tier and color mapper. This is the primary interface for integrating colorization into the printer’s
+  internal color emission routines. Note that coloring sequences are not passed to <code>pp-emit</code>, but
+  sent to the output port via <code>pp-tint</code>.
+</p>
+
+<h3 id="the-srfi-272-measure-library">The <code>(srfi 272 measure)</code> library</h3>
+
+<p>
+  If this library is supported, users may plug in their own versions of character-width measurement
+  procedures by changing the value of the <code>char-width-procedure</code> parameter it exports.
+  This is guaranteed to affect the behavior of the <code>(srfi 272 advanced)</code> and
+  <code>(srfi 272 fancy)</code> libraries, which should use the exported parameter internally.
+</p>
+
+<p>
+  <code><b>char-width-procedure</b></code> &nbsp;&nbsp;<i>parameter</i><br class="hsp"/>
+
+  This parameter holds a procedure that accepts a character and returns either the character
+  width in columns it takes on a terminal (0, 1, or 2), or #f if this character is not printable.
+  The exact behavior of this procedure is implementation-dependent, but implementations are
+  encouraged to reflect the behavior of the terminal on their system, providing a default
+  value that has a good chance of behaving well in supported scenarios.
+</p>
+
+<p>
+  <small>
+    Note: the basis for character width information is Unicode East Asian Width UAX #11 [<a href="#ref8">8</a>],
+    which specifies the terminal width of East Asian characters. In addition to the information there, the procedure
+    should take into consideration the character's Unicode General Category, check it against Combining Marks and
+    Zero Width Joiners, and look up its Emoji_Presentation property if it is an emoji. It is notoriously hard
+    to ensure that the return value is in sync with the behavior of the terminal, especially for characters
+    in the ‘Ambiguous’ category in <code>EastAsianWidth.txt</code> (in modern practice, these are traditionally
+    rendered as width 1 on Western terminals and width 2 on CJK-configured terminals). For mission-critical
+    applications, the only way to be 100% accurate is to install a specific version of the procedure after
+    probing the terminal. Ensure that this procedure performs well; it lies on the critical path.
+  </small>
+</p>
+
+<h3 id="the-srfi-272-show-library">The <code>(srfi 272 show)</code> library</h3>
+
+<p>
+  This optional library should be supported if both the <code>(srfi 166)</code>
+  and <code>(srfi 272 advanced)</code> libraries are supported. It uses the advanced library's
+  <code>make-pprint-generator</code> procedure to integrate advanced pretty printing with the
+  Monadic Formatting framework. It re-exports all parameters with the <code>pp-</code> prefix
+  from the <code>(srfi 272 advanced)</code> library, as well as two procedures returning
+  SRFI 166 formatters:
+</p>
+
+<p>
+  <code>(<b>pprinted</b></code> <i>obj</i>&thinsp; [<i>key</i>&thinsp; <i>value</i>&thinsp;]&thinsp;&hellip;<code>)</code>
+  &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  This procedure is similar to the SRFI 166 <code>pretty</code> formatter procedure, but uses the advanced
+  printer internally. Like the <code>pp</code> procedure, it accepts additional keyword arguments in the
+  form of alternating key and value expressions. Each key expression should evaluate to a parameter object
+  available through the advanced printing library. Each value expression should evaluate to an object
+  acceptable as a value for the preceding parameter.<br/>
+  &nbsp;&nbsp;&nbsp;&nbsp;The <code>pp-width</code> parameter is treated specially: for the internal
+  printer call the value of the SRFI 166's <code>width</code> state variable overrides any explicitly
+  or implicitly specified value of <code>pp-width</code>.
+</p>
+
+<p>
+  <code>(<b>pprinted*</b></code> <i>obj</i>&thinsp; [<i>key</i>&thinsp; <i>value</i>&thinsp;]&thinsp;&hellip;
+  <i>kv-list</i>&hairsp;<code>)</code> &nbsp;&nbsp;<i>procedure</i><br class="hsp"/>
+
+  This variant of <code>pprinted</code> accepts keyword arguments followed by a final expression that should evaluate to a proper
+  list of alternating keys and values. This final list is effectively ‘spliced’ into the call, as if its contents were
+  passed to the printer via <code>apply</code>.
+</p>
+
+<p>Example (borrowed from SRFI 166 for comparison):</p>
+
+<pre><code>(import (srfi 166) (srfi 272 show))
+
+(define func
+  '(define (fold kons knil ls)
+     (let lp ((ls ls) (acc knil))
+       (if (null? ls) acc (lp (cdr ls) (kons (car ls) acc))))))
+
+(define doc
+  (string-append
+    "The fundamental list iterator.  Applies KONS to each "
+    "element of LS and the result of the previous application, "
+    "beginning with KNIL.  With KONS as CONS and KNIL as '(), "
+    "equivalent to REVERSE."))
+
+(show #t (columnar (pprinted func pp-brackets #t) " ; " (justified doc)))
+
+(define (fold kons knil ls)           ; The    fundamental   list   iterator.
+  (let lp ([ls ls] [acc knil])        ; Applies   KONS  to  each  element  of
+    (if (null? ls)                    ; LS  and  the  result  of the previous
+        acc                           ; application,   beginning  with  KNIL.
+        (lp (cdr ls)                  ; With  KONS  as  CONS and KNIL as '(),
+            (kons (car ls) acc)))))   ; equivalent to REVERSE.
+</code></pre>
+
+<p>
+  <small>
+  Note: if the <code>pp-color</code> parameter is set to a true value, and columnar mode is
+  used, the SRFI 166 <code>terminal-aware</code> wrapper should be used to ensure that
+  terminal color sequences are not counted in column width calculations.
+  </small>
+</p>
+
+
+<h2 id="references">References</h2>
+
+<p id="ref1">
+  [1] Goldstein, I. Pretty-printing, converting list to linear structure.<br/>
+  Artificial Intelligence Laboratory Memo. No. 279, M.I.T., Cambridge, Mass., 1973.
+</p>
+
+<p id="ref2">
+  [2] Waters, Richard. (2004). XP. A Common Lisp Pretty Printing System.
+</p>
+
+<p id="ref3">
+  [3] An Introduction to Scheme and its Implementation.<br/>
+  <a href="https://docs.scheme.org/schintro/schintro_24.html">https://docs.scheme.org/schintro/schintro_24.html</a>
+</p>
+
+<p id="ref4">
+  [4] Heinrich Taube. Lisp Style Tips for the Beginner.<br/>
+  <a href="https://ccrma.stanford.edu/CCRMA/Courses/AlgoComp/cm/doc/contrib/lispstyle.html">https://ccrma.stanford.edu/CCRMA/Courses/AlgoComp/cm/doc/contrib/lispstyle.html</a>
+</p>
+
+<p id="ref5">
+  [5] Scheme code conventions (part of Cyclone documentation).<br/>
+  <a href="https://justinethier.github.io/cyclone/docs/Scheme-code-conventions.html">https://justinethier.github.io/cyclone/docs/Scheme-code-conventions.html</a>
+</p>
+
+<p id="ref6">
+  [6] Taylor R. Campbell. Riastradh's Lisp Style Rules.<br/>
+  <a href="https://mumble.net/~campbell/scheme/style.txt">https://mumble.net/~campbell/scheme/style.txt</a>
+</p>
+
+<p id="ref7">
+  [7] Scheme Style Guide (Cornell University).<br/>
+  <a href="https://www.cs.cornell.edu/courses/cs212/1999FA/handouts/tips.html">https://www.cs.cornell.edu/courses/cs212/1999FA/handouts/tips.html</a>
+</p>
+
+<p id="ref8">
+  [8] Unicode Standard Annex #11. East Asian Width.<br/>
+  <a href="http://www.unicode.org/reports/tr11/">http://www.unicode.org/reports/tr11/</a><br/>
+  <a href="https://www.unicode.org/Public/UCD/latest/ucd/EastAsianWidth.txt">https://www.unicode.org/Public/UCD/latest/ucd/EastAsianWidth.txt</a>
+</p>
+
+<h2 id="implementation">Implementation</h2>
+
+<p>
+  This <a href="https://github.com/scheme-requests-for-implementation/srfi-272">SRFI's
+  repository</a> contains six sample implementations.
+</p>
+
+<p>
+  The first one is a portable R7RS implementation;
+  its only external dependency is <code>(srfi 39)</code>, to ensure that parameters may be set globally
+  (R7RS does not provide a method for doing so). As an illustration
+  of the size-to-functionality approach, the first three libraries have separate implementations that are only
+  as large as their functionality requires; the advanced and fancy libraries share printer code.
+</p>
+
+<p>
+  The second one is a sample implementation for Chez Scheme. It illustrates a different approach,
+  in which the first three libraries adapt the functionality provided by Chez Scheme's regular pretty-printer.
+  The advanced and fancy libraries use an independent printer implementation, but share the Chez Scheme
+  printer's parameters (e.g., <code>pp-width</code> refers to the same binding as <code>pretty-line-length</code>).
+</p>
+
+<p>
+  The third one is for Gambit, which already binds <code>pp</code> to a procedure that
+  pretty-prints data and, given a procedure, prints the source it was compiled from. The
+  <code>(srfi 272)</code> library is that procedure repackaged, so importing it takes nothing
+  away. The richer libraries use the portable printer, each recovering the decompiled source
+  for itself, so that <code>pp</code> of a procedure still prints that source, now under this
+  SRFI's controls; their <code>pp-width</code> comes from the destination port, which is where
+  Gambit keeps it.
+</p>
+
+<p>
+  The fourth one is for Guile, whose <code>(ice-9 pretty-print)</code> procedure becomes
+  <code>(srfi 272)</code>; Guile binds no <code>pp</code> of its own, so nothing is shadowed.
+  The richer libraries use the portable printer, Guile's having no control beyond width and no
+  datum labels, and take <code>pp-width</code> from the screen width Guile keeps, which
+  <code>COLUMNS</code> and the REPL's <code>,width</code> feed. The library names had to give
+  way: following SRFI 97, Guile rewrites <code>(srfi <i>n</i> <i>name</i> ...)</code> onto the
+  single module <code>(srfi srfi-<i>n</i>)</code>, so this SRFI's libraries would all collide.
+  Only the bare-bones library keeps its name; the rest take a hyphen, as
+  <code>(srfi-272 basic)</code>, as does the Chez Scheme implementation.
+</p>
+
+<p>
+  The fifth one is for CHICKEN, and rests on the <code>r7rs</code> egg, which supplies the
+  library syntax and the R7RS procedures the core lacks; it is itself an egg, built and
+  installed by <code>chicken-install</code>. Its <code>(srfi 272)</code> library is the
+  <code>pp</code> of <code>(chicken pretty-print)</code>, which a program that has not imported
+  that module does not otherwise have. The richer libraries use the portable printer, but their
+  <code>pp-width</code> is <code>pretty-print-width</code> itself, so setting either moves both
+  and CHICKEN's own printer follows this SRFI's.
+</p>
+
+<p>
+  The sixth one is for Gauche, whose <code>pprint</code> becomes <code>(srfi 272)</code>,
+  widened to take the port positionally as well as by <code>:port</code>; Gauche binds no
+  <code>pp</code> of its own, so nothing is shadowed. The richer libraries use the portable
+  printer, since Gauche's offers no control over shared and circular structure, but they
+  accept Gauche's keyword arguments and its write-controls objects interleaved with this
+  SRFI's parameters, which cannot be confused with them, and they add <code>:circle</code>
+  and <code>:graph</code>, for which Gauche has no counterpart. Code written either way
+  works unchanged.
+</p>
+
+<p>
+  The sample implementations were tested on Chibi Scheme 0.11.0 and Skint 0.8.3 (the
+  portable one), Chez Scheme 9.5, Gambit 4.9.7, GNU Guile 3.0.11, CHICKEN 5.1.0 with the
+  <code>r7rs</code> egg 1.0.13, and Gauche 0.9.15.
+</p>
+
+<h2 id="acknowledgements">Acknowledgements</h2>
+
+<p>
+  This proposal builds upon and is inspired by the work of countless contributors spanning
+  the early Lisp era to the present day. Acknowledging each individual by name would be
+  impossible without risk of omission. I am grateful to Andrew Pochinsky, John Cowan,
+  Jeronimo Pellegrini, Peter McGoron, Shiro Kawai, and Marc Feeley for their feedback.
+</p>
+
+<h2 id="copyright">Copyright</h2>
+<p>&copy; 2026 Sergei Egorov</p>
+
+<p>
+  Permission is hereby granted, free of charge, to any person
+  obtaining a copy of this software and associated documentation files
+  (the “Software”), to deal in the Software without restriction,
+  including without limitation the rights to use, copy, modify, merge,
+  publish, distribute, sublicense, and/or sell copies of the Software,
+  and to permit persons to whom the Software is furnished to do so,
+  subject to the following conditions:</p>
+
+<p>
+  The above copyright notice and this permission notice (including the
+  next paragraph) shall be included in all copies or substantial
+  portions of the Software.</p>
+<p>
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+  NONINFRINGEMENT.  IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
+  BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+  ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+  CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.</p>
+
+  <hr>
+  <address>Editor: <a href="mailto:srfi-editors+at+srfi+dot+schemers+dot+org">Arthur A. Gleckler</a></address></body></html>

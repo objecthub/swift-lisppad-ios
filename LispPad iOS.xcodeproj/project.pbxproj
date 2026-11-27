@@ -12,10 +12,12 @@
 		BBE53BE5348048EA0D9544AB /* SearchMatchCountOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = C5B434FBE98D07CA72E52772 /* SearchMatchCountOverlay.swift */; };
 		CC02EA062CBBC7D200ABFC6F /* LispPadOAuthConfig.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC02EA052CBBC7D200ABFC6F /* LispPadOAuthConfig.swift */; };
 		CC02EA092CBBFA3E00ABFC6F /* OAuthDemo.scm in Copy Root/Examples */ = {isa = PBXBuildFile; fileRef = CC02EA072CBBF96800ABFC6F /* OAuthDemo.scm */; };
+		CC072E0D0A179545EED508C0 /* (lispkit pretty-print).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCFA21C35FC348744EE29B1F /* (lispkit pretty-print).md */; };
 		CC0AD5BD306FBC1800B58056 /* LispKit.xcframework in Frameworks */ = {isa = PBXBuildFile; fileRef = CC84C26725FE77BF00758581 /* LispKit.xcframework */; };
 		CC0AD5BE306FBC1800B58056 /* LispKit.xcframework in Embed Frameworks */ = {isa = PBXBuildFile; fileRef = CC84C26725FE77BF00758581 /* LispKit.xcframework */; settings = {ATTRIBUTES = (CodeSignOnCopy, RemoveHeadersOnCopy, ); }; };
 		CC0AD5C1306FBC5800B58056 /* Atomics in Frameworks */ = {isa = PBXBuildFile; productRef = CC0AD5C0306FBC5800B58056 /* Atomics */; };
 		CC0AD5C53070FA8C00B58056 /* ContainerGeometry.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC0AD5C43070FA8C00B58056 /* ContainerGeometry.swift */; };
+		CC0CDB9F45A1DCFA8F838AA6 /* (lispkit foundation-model claude).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCB58C70FA6282A493C5A8DB /* (lispkit foundation-model claude).md */; };
 		CC0E57CA268FC36900693DD2 /* ObliqueProjection.scm in Copy Root/Examples */ = {isa = PBXBuildFile; fileRef = CC0E57C8268FC1A300693DD2 /* ObliqueProjection.scm */; };
 		CC0E57CD268FC90A00693DD2 /* DisplayMaze.scm in Copy Root/Examples */ = {isa = PBXBuildFile; fileRef = CC0E57CB268FC73E00693DD2 /* DisplayMaze.scm */; };
 		CC1896DB266D013C00D384F6 /* DisplayTrees.scm in Copy Root/Examples */ = {isa = PBXBuildFile; fileRef = CC1896D9266D010400D384F6 /* DisplayTrees.scm */; };
@@ -29,13 +31,17 @@
 		CC1CBAF22F93B87700D55310 /* GetResultAttachment.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1CBAF12F93B86200D55310 /* GetResultAttachment.swift */; };
 		CC1CBAF42F9423D200D55310 /* GetResultValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1CBAF32F9423C700D55310 /* GetResultValue.swift */; };
 		CC1CBAF52F942F6700D55310 /* ImposeLogo.scm in Copy Root/Examples */ = {isa = PBXBuildFile; fileRef = CC1CBAEC2F92D4BA00D55310 /* ImposeLogo.scm */; };
+		CC1D059C90806BC3A9293F00 /* (lispkit yaml).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC963ED1947C5EF962D8322B /* (lispkit yaml).md */; };
 		CC1DDB5E26A5DDA10049E99D /* KeyboardShortcuts.rtf in Resources */ = {isa = PBXBuildFile; fileRef = CC1DDB5D26A5DDA10049E99D /* KeyboardShortcuts.rtf */; };
 		CC1DDB6226A734C60049E99D /* RTFTextView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC1DDB6126A734C60049E99D /* RTFTextView.swift */; };
+		CC1F854B297C7D8E18FA8973 /* (lispkit draw chart pie).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC536E26E938F9079E5280A0 /* (lispkit draw chart pie).md */; };
 		CC233D5926696C970038016C /* ImageUtil.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC233D5826696C970038016C /* ImageUtil.swift */; };
 		CC233D5C266AC6BC0038016C /* PlotGraphs.scm in Copy Root/Examples */ = {isa = PBXBuildFile; fileRef = CC233D5A266AC6940038016C /* PlotGraphs.scm */; };
 		CC248F8D2958C8E000FFAAF0 /* IntField.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC248F8C2958C8E000FFAAF0 /* IntField.swift */; };
 		CC26CF8B3097B9C900A11F5D /* Prelude.scm in Copy Root */ = {isa = PBXBuildFile; fileRef = CC8B95AE2607FBF900830B4F /* Prelude.scm */; };
 		CC289F262EBC196E00299751 /* DocumentationBrowserState.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC289F252EBC196E00299751 /* DocumentationBrowserState.swift */; };
+		CC29409DEA4A5D673E1C8CED /* pie-chart-revenue.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CC44BF377E720BE5E88A4746 /* pie-chart-revenue.png */; };
+		CC2F69CDFA66CD2908017F28 /* function-chart-sincos.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CC64ACE2BE2A8E79376599A9 /* function-chart-sincos.png */; };
 		CC302E5126FE93F900835745 /* LispPadUI.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC302E5026FE93F900835745 /* LispPadUI.swift */; };
 		CC302E5B2700828600835745 /* SlideOverCard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC302E5A2700828600835745 /* SlideOverCard.swift */; };
 		CC321E642F6DA8230094C57A /* RunProgram.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC321E632F6DA8230094C57A /* RunProgram.swift */; };
@@ -58,6 +64,9 @@
 		CC3C8A9F3059A323000576B5 /* intents-xs.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CCB51E993053F59C00543849 /* intents-xs.png */; };
 		CC3C97EC3092B49F005B5C78 /* SheetPlacement.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC3C97EB3092B494005B5C78 /* SheetPlacement.swift */; };
 		CC3C97EE3092BAE5005B5C78 /* FileManagerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC3C97ED3092BAD9005B5C78 /* FileManagerView.swift */; };
+		CC3EDCDBF18E2BA519B11273 /* bar-chart-temperature.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CCDFDD58EB13C02A038D296A /* bar-chart-temperature.png */; };
+		CC46EF03E28079563B555D06 /* pie-chart-fruits.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CCCF4C578AAC3FF6D4A3F0F9 /* pie-chart-fruits.png */; };
+		CC4774E2A1C4C21D0880D45C /* line-chart-temperature.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CC4B2C713D69BD6A535A0469 /* line-chart-temperature.png */; };
 		CC5157B726DA84AB0056B05B /* FileObserver.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC5157B626DA84AB0056B05B /* FileObserver.swift */; };
 		CC55DD7C2646B4C4001AAD10 /* MainView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC55DD7B2646B4C4001AAD10 /* MainView.swift */; };
 		CC55DD80264869B7001AAD10 /* LispPadGlobals.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC55DD7F264869B7001AAD10 /* LispPadGlobals.swift */; };
@@ -71,8 +80,10 @@
 		CC6598D82725859C004C9B89 /* log.sld in Copy Root/Libraries/lispkit */ = {isa = PBXBuildFile; fileRef = CC6598D52725846D004C9B89 /* log.sld */; };
 		CC6598DA272585C7004C9B89 /* log.sld in Copy Root/Libraries/lisppad */ = {isa = PBXBuildFile; fileRef = CC6598D227258405004C9B89 /* log.sld */; };
 		CC6598E027292CB6004C9B89 /* LogView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC6598DF27292CB6004C9B89 /* LogView.swift */; };
+		CC6EFB5B7C6B732C6B5B3E74 /* (lispkit clos support).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC00936CC41261B29F3FC96A /* (lispkit clos support).md */; };
 		CC7236372EA3B74700E86419 /* Zoomable.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC7236362EA3B74700E86419 /* Zoomable.swift */; };
 		CC76E6C82F981EBE00F3ABF4 /* IntentConsoleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC76E6C72F981EBE00F3ABF4 /* IntentConsoleView.swift */; };
+		CC7745D73FE16ADFE209D03E /* (lispkit foundation-model gemini).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC18A954386DFFCD950D0B05 /* (lispkit foundation-model gemini).md */; };
 		CC7A558F2997D43C0014D600 /* (lispkit graph).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC7A558E2997D3000014D600 /* (lispkit graph).md */; };
 		CC7A55912997D5700014D600 /* sample-graph.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CC7A55902997D4E60014D600 /* sample-graph.png */; };
 		CC7A62BE275D375C009F72E4 /* Console.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC7A62BD275D375C009F72E4 /* Console.swift */; };
@@ -81,6 +92,8 @@
 		CC7A991C303D06FA007C7347 /* (lispkit wt-tree).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC7A9916303D04CC007C7347 /* (lispkit wt-tree).md */; };
 		CC7A991D303D0791007C7347 /* (lispkit sxml).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC7A990E303D0396007C7347 /* (lispkit sxml).md */; };
 		CC7A991E303D0799007C7347 /* (lispkit draw chart).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC7A9914303D047C007C7347 /* (lispkit draw chart).md */; };
+		CC81344A6DFF34757B0DBF2D /* (lispkit clos).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCE550D442B9C221DD915FF5 /* (lispkit clos).md */; };
+		CC845B13733915B513AE8842 /* (lispkit foundation-model gpt).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC3A939C4B2FDED5B348B1B2 /* (lispkit foundation-model gpt).md */; };
 		CC84C24A25FE59EE00758581 /* LispPadApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC84C24925FE59EE00758581 /* LispPadApp.swift */; };
 		CC84C25025FE59F000758581 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CC84C24F25FE59F000758581 /* Assets.xcassets */; };
 		CC84C25325FE59F000758581 /* Preview Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = CC84C25225FE59F000758581 /* Preview Assets.xcassets */; };
@@ -90,6 +103,7 @@
 		CC84C27225FE791000758581 /* ConsoleView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC84C27125FE791000758581 /* ConsoleView.swift */; };
 		CC84C27425FE79F600758581 /* Interpreter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC84C27325FE79F500758581 /* Interpreter.swift */; };
 		CC853D4F2B54834600139243 /* Fractals.scm in Copy Root/Examples */ = {isa = PBXBuildFile; fileRef = CC853D4E2B54773800139243 /* Fractals.scm */; };
+		CC867346681DF4D4141FB63D /* (lispkit sequence).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC37A048629A63F913B30281 /* (lispkit sequence).md */; };
 		CC890A54267E79F200FA8BAA /* CodeEditorKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC890A53267E79F200FA8BAA /* CodeEditorKeyboard.swift */; };
 		CC890A56267E829100FA8BAA /* ConsoleEditor.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC890A55267E829100FA8BAA /* ConsoleEditor.swift */; };
 		CC890A58267E8CD000FA8BAA /* EditorTextViewDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC890A57267E8CD000FA8BAA /* EditorTextViewDelegate.swift */; };
@@ -116,6 +130,7 @@
 		CC894F1C2CC301C100896B1D /* bensound-moose.mp3 in Copy Root/Assets/Audio */ = {isa = PBXBuildFile; fileRef = CC8B95BC26080EA700830B4F /* bensound-moose.mp3 */; };
 		CC894F1D2CC301C100896B1D /* bensound-endlessmotion.mp3 in Copy Root/Assets/Audio */ = {isa = PBXBuildFile; fileRef = CC8B95BE26080EA800830B4F /* bensound-endlessmotion.mp3 */; };
 		CC894F1E2CC301C100896B1D /* bensound-license.txt in Copy Root/Assets/Audio */ = {isa = PBXBuildFile; fileRef = CC8B95BD26080EA700830B4F /* bensound-license.txt */; };
+		CC8B8B5AEA31B9FEBD29D10D /* function-chart-parabola.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CC2C644C657318F7142C5B7B /* function-chart-parabola.png */; };
 		CC8B95802607B48400830B4F /* (lispkit box).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC8B952526079FBA00830B4F /* (lispkit box).md */; };
 		CC8B95812607B48400830B4F /* (lispkit bytevector).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC8B952926079FBA00830B4F /* (lispkit bytevector).md */; };
 		CC8B95822607B48400830B4F /* (lispkit char-set).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC8B953126079FBA00830B4F /* (lispkit char-set).md */; };
@@ -163,10 +178,13 @@
 		CC8B95D22608188000830B4F /* (lisppad audio).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC8B95CF2608179000830B4F /* (lisppad audio).md */; };
 		CC8BBA28269E45EE00552B8F /* KeyCommand.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC8BBA27269E45EE00552B8F /* KeyCommand.swift */; };
 		CC8BBA3126C0475300552B8F /* Sierpinski.scm in Copy Root/Examples */ = {isa = PBXBuildFile; fileRef = CC8BBA2F26C041DA00552B8F /* Sierpinski.scm */; };
+		CC8EA7C63A84370A467345B7 /* (lispkit data-frame).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC85616A089D0B8FEA8D9F6F /* (lispkit data-frame).md */; };
 		CC972CDB2F804F980053156E /* TextInputModal.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC972CDA2F804F930053156E /* TextInputModal.swift */; };
 		CC972CDD2F807CDB0053156E /* PlainFullScreenCover.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC972CDC2F807CC70053156E /* PlainFullScreenCover.swift */; };
 		CC972CDF2F80851F0053156E /* ChoiceModal.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC972CDE2F80851A0053156E /* ChoiceModal.swift */; };
 		CC972CE12F816D1B0053156E /* AlertButton.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC972CE02F816D170053156E /* AlertButton.swift */; };
+		CC9C5B698653896A8C661D33 /* (lispkit system util).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCA5D7860B469168EA8A7C8F /* (lispkit system util).md */; };
+		CC9CA3EA7902F49066DCF4C3 /* (lispkit system search).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC2E7B8014A477441CA396DC /* (lispkit system search).md */; };
 		CC9F3D022B1206A500BBD631 /* turtle.sld in Copy Root/Libraries/lisppad */ = {isa = PBXBuildFile; fileRef = CC9F3D002B12016D00BBD631 /* turtle.sld */; };
 		CCA3C68B2AFFE1FC00C0BDE6 /* AsyncResult.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCA3C68A2AFFE1FC00C0BDE6 /* AsyncResult.swift */; };
 		CCA3C68E2B00193900C0BDE6 /* CanvasView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCA3C68D2B00193900C0BDE6 /* CanvasView.swift */; };
@@ -180,18 +198,21 @@
 		CCA5F5742AF38BD00009A97E /* Splitter.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCA5F5732AF38BD00009A97E /* Splitter.swift */; };
 		CCA5F5762AF38BDE0009A97E /* SideBySide.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCA5F5752AF38BDE0009A97E /* SideBySide.swift */; };
 		CCA5F5782AF455CD0009A97E /* InterpreterState.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCA5F5772AF455CD0009A97E /* InterpreterState.swift */; };
+		CCA94106E91FA338CBB21A86 /* (lispkit cmdline).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCF2407FEA66DB85F169C8C0 /* (lispkit cmdline).md */; };
 		CCA9E3D828A9C93500628DE5 /* (lispkit math matrix).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCA9E3D628A9C68B00628DE5 /* (lispkit math matrix).md */; };
 		CCA9E3D928A9C94400628DE5 /* (lispkit bitset).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCA9E3D428A928FD00628DE5 /* (lispkit bitset).md */; };
 		CCA9E3DA28A9C95200628DE5 /* (lispkit draw chart bar).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCA9E3CE28A926BB00628DE5 /* (lispkit draw chart bar).md */; };
 		CCA9E3DB28A9C96600628DE5 /* (lispkit styled-text).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCA9E3D228A9283300628DE5 /* (lispkit styled-text).md */; };
 		CCA9E3DC28A9C97300628DE5 /* bar-chart-params.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CCA9E3D028A9270500628DE5 /* bar-chart-params.png */; };
 		CCAC0F08278F9B3B00E5B6F8 /* Atomics in Frameworks */ = {isa = PBXBuildFile; productRef = CCAC0F07278F9B3B00E5B6F8 /* Atomics */; };
+		CCB74554A55376A815AB1669 /* bar-chart-engagements.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CC973A4A78B5A7C55238579D /* bar-chart-engagements.png */; };
 		CCBE134D272B3AEA0046F474 /* LogFilterView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCBE134C272B3AEA0046F474 /* LogFilterView.swift */; };
 		CCBE134F272DE1450046F474 /* WebView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCBE134E272DE1450046F474 /* WebView.swift */; };
 		CCBE1354272E10210046F474 /* srfi in Copy Documentation/Web/srfi */ = {isa = PBXBuildFile; fileRef = CCBE1351272E0F410046F474 /* srfi */; };
 		CCBEA78F2EAD6D7B005AD4A3 /* DocumentationBrowser.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCBEA78E2EAD6D7B005AD4A3 /* DocumentationBrowser.swift */; };
 		CCBEA7AA2EB5667E005AD4A3 /* DocumentationDetailView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCBEA7A92EB5667E005AD4A3 /* DocumentationDetailView.swift */; };
 		CCBF9E6826C8744D00654D60 /* LocationLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCBF9E6726C8744D00654D60 /* LocationLibrary.swift */; };
+		CCC0C21BEDCFB20A1A3C5C6D /* (lispkit logic).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC3F7589C5B0A5CF4B0A15F9 /* (lispkit logic).md */; };
 		CCC2336D2B53286800C88C68 /* (lispkit archive tar).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCC233692B45FEBF00C88C68 /* (lispkit archive tar).md */; };
 		CCC2336E2B53286800C88C68 /* (lispkit crypto).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCC233652B45FB6C00C88C68 /* (lispkit crypto).md */; };
 		CCC2336F2B53286800C88C68 /* (lispkit format).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCC233632B45FA8B00C88C68 /* (lispkit format).md */; };
@@ -219,6 +240,7 @@
 		CCC8565B261BADAD0080B96E /* CodeAnalyzer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC8565A261BADAD0080B96E /* CodeAnalyzer.swift */; };
 		CCC8565D261CE5710080B96E /* TextDocument.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC8565C261CE5710080B96E /* TextDocument.swift */; };
 		CCC85660261D09410080B96E /* PreferencesView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCC8565F261D09410080B96E /* PreferencesView.swift */; };
+		CCDCDE5BC6B124394BC6C569 /* (lispkit natural-language).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC72777F815C2E7B7510F676 /* (lispkit natural-language).md */; };
 		CCDE104F27066FEF00F950FF /* OptionalScrollView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCDE104E27066FEF00F950FF /* OptionalScrollView.swift */; };
 		CCE4413D2F356C5100266C57 /* (lispkit draw map).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCE441312F35602900266C57 /* (lispkit draw map).md */; };
 		CCE4413E2F356C5100266C57 /* (lispkit draw web).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCE4412F2F355FEB00266C57 /* (lispkit draw web).md */; };
@@ -280,12 +302,15 @@
 		CCEA5A16263CA8E000D78C62 /* ComposePhotos.scm in Copy Root/Examples */ = {isa = PBXBuildFile; fileRef = CCEA5A14263CA6FC00D78C62 /* ComposePhotos.scm */; };
 		CCEA5A19263DF7F400D78C62 /* UserSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCEA5A18263DF7F400D78C62 /* UserSettings.swift */; };
 		CCEA5A1B263E142100D78C62 /* UserDefaultsExtensions.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCEA5A1A263E142100D78C62 /* UserDefaultsExtensions.swift */; };
+		CCEDA3EE2A3F0A34770B31B8 /* line-chart-generation.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CCC0B259B8D2E3523B04370C /* line-chart-generation.png */; };
 		CCEEC7B3290DB83700D5BD53 /* DrawMapLibrary.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCEEC7B2290DB83700D5BD53 /* DrawMapLibrary.swift */; };
 		CCEEC7B6290DB93300D5BD53 /* DisplayMap.scm in Copy Root/Examples */ = {isa = PBXBuildFile; fileRef = CCEEC7B4290DB8C800D5BD53 /* DisplayMap.scm */; };
 		CCEF3E2D27CA2D8500FB56EB /* thread-states.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CCEF3E2A27CA2C9F00FB56EB /* thread-states.png */; };
 		CCEF3E2E27CA2DF200FB56EB /* (lispkit thread).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCEF3E2927CA2BEB00FB56EB /* (lispkit thread).md */; };
 		CCEF3E3527CECEB800FB56EB /* (lispkit thread channel).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCEF3E2F27CA2E7D00FB56EB /* (lispkit thread channel).md */; };
+		CCEF9121B2AB321500CEECD3 /* (lispkit list util).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC38D77A49EF705FEF44C670 /* (lispkit list util).md */; };
 		CCF1AEBC2EA062A300F1D5E6 /* LispPadIcon.icon in Resources */ = {isa = PBXBuildFile; fileRef = CCF1AEBB2EA062A300F1D5E6 /* LispPadIcon.icon */; };
+		CCF341DCBBA9BED91B58DECF /* (lispkit foundation-model).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC91182E5DD49CF847931211 /* (lispkit foundation-model).md */; };
 		CCF8F09727C2E96700C2D660 /* FontMap.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCF8F09627C2E96700C2D660 /* FontMap.swift */; };
 		CCFA6807276535E1009A599C /* (lispkit prolog).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC624CDE27412F74005F15B3 /* (lispkit prolog).md */; };
 		CCFA68092765397D009A599C /* (lispkit text-table).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCFA680827653915009A599C /* (lispkit text-table).md */; };
@@ -295,18 +320,9 @@
 		CCFBC5BE260543D100E29F99 /* EnvironmentManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCFBC5BD260543D100E29F99 /* EnvironmentManager.swift */; };
 		CCFBC5C226054D6C00E29F99 /* EnvironmentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCFBC5C126054D6C00E29F99 /* EnvironmentView.swift */; };
 		CCFBC5CB2605F50B00E29F99 /* RichText.swift in Sources */ = {isa = PBXBuildFile; fileRef = CCFBC5CA2605F50B00E29F99 /* RichText.swift */; };
+		CCFCA5938B521F75010A5FEC /* (lispkit draw chart line).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC45E7941BC91EC06148680B /* (lispkit draw chart line).md */; };
 		EC130AD426D390D8F0D7D4B1 /* CursorLocationOverlay.swift in Sources */ = {isa = PBXBuildFile; fileRef = C7EA0187B5D9B1B338EC4C83 /* CursorLocationOverlay.swift */; };
 		EDD6B00D9ED9405B96A4DF25 /* iPadKeyboard.swift in Sources */ = {isa = PBXBuildFile; fileRef = E01A536E91FA4E65ADA01C5E /* iPadKeyboard.swift */; };
-		CCA94106E91FA338CBB21A86 /* (lispkit cmdline).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CCF2407FEA66DB85F169C8C0 /* (lispkit cmdline).md */; };
-		CC1F854B297C7D8E18FA8973 /* (lispkit draw chart pie).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC536E26E938F9079E5280A0 /* (lispkit draw chart pie).md */; };
-		CCEF9121B2AB321500CEECD3 /* (lispkit list util).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC38D77A49EF705FEF44C670 /* (lispkit list util).md */; };
-		CC867346681DF4D4141FB63D /* (lispkit sequence).md in Copy Documentation/Libraries */ = {isa = PBXBuildFile; fileRef = CC37A048629A63F913B30281 /* (lispkit sequence).md */; };
-		CC3EDCDBF18E2BA519B11273 /* bar-chart-temperature.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CCDFDD58EB13C02A038D296A /* bar-chart-temperature.png */; };
-		CCB74554A55376A815AB1669 /* bar-chart-engagements.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CC973A4A78B5A7C55238579D /* bar-chart-engagements.png */; };
-		CC2F69CDFA66CD2908017F28 /* function-chart-sincos.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CC64ACE2BE2A8E79376599A9 /* function-chart-sincos.png */; };
-		CC8B8B5AEA31B9FEBD29D10D /* function-chart-parabola.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CC2C644C657318F7142C5B7B /* function-chart-parabola.png */; };
-		CC46EF03E28079563B555D06 /* pie-chart-fruits.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CCCF4C578AAC3FF6D4A3F0F9 /* pie-chart-fruits.png */; };
-		CC29409DEA4A5D673E1C8CED /* pie-chart-revenue.png in Copy Documentation/Libraries/images */ = {isa = PBXBuildFile; fileRef = CC44BF377E720BE5E88A4746 /* pie-chart-revenue.png */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
@@ -461,6 +477,20 @@
 				CC1F854B297C7D8E18FA8973 /* (lispkit draw chart pie).md in Copy Documentation/Libraries */,
 				CCEF9121B2AB321500CEECD3 /* (lispkit list util).md in Copy Documentation/Libraries */,
 				CC867346681DF4D4141FB63D /* (lispkit sequence).md in Copy Documentation/Libraries */,
+				CC6EFB5B7C6B732C6B5B3E74 /* (lispkit clos support).md in Copy Documentation/Libraries */,
+				CC81344A6DFF34757B0DBF2D /* (lispkit clos).md in Copy Documentation/Libraries */,
+				CC8EA7C63A84370A467345B7 /* (lispkit data-frame).md in Copy Documentation/Libraries */,
+				CCFCA5938B521F75010A5FEC /* (lispkit draw chart line).md in Copy Documentation/Libraries */,
+				CC0CDB9F45A1DCFA8F838AA6 /* (lispkit foundation-model claude).md in Copy Documentation/Libraries */,
+				CC7745D73FE16ADFE209D03E /* (lispkit foundation-model gemini).md in Copy Documentation/Libraries */,
+				CC845B13733915B513AE8842 /* (lispkit foundation-model gpt).md in Copy Documentation/Libraries */,
+				CCF341DCBBA9BED91B58DECF /* (lispkit foundation-model).md in Copy Documentation/Libraries */,
+				CCC0C21BEDCFB20A1A3C5C6D /* (lispkit logic).md in Copy Documentation/Libraries */,
+				CCDCDE5BC6B124394BC6C569 /* (lispkit natural-language).md in Copy Documentation/Libraries */,
+				CC072E0D0A179545EED508C0 /* (lispkit pretty-print).md in Copy Documentation/Libraries */,
+				CC9CA3EA7902F49066DCF4C3 /* (lispkit system search).md in Copy Documentation/Libraries */,
+				CC9C5B698653896A8C661D33 /* (lispkit system util).md in Copy Documentation/Libraries */,
+				CC1D059C90806BC3A9293F00 /* (lispkit yaml).md in Copy Documentation/Libraries */,
 			);
 			name = "Copy Documentation/Libraries";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -611,6 +641,8 @@
 				CC8B8B5AEA31B9FEBD29D10D /* function-chart-parabola.png in Copy Documentation/Libraries/images */,
 				CC46EF03E28079563B555D06 /* pie-chart-fruits.png in Copy Documentation/Libraries/images */,
 				CC29409DEA4A5D673E1C8CED /* pie-chart-revenue.png in Copy Documentation/Libraries/images */,
+				CCEDA3EE2A3F0A34770B31B8 /* line-chart-generation.png in Copy Documentation/Libraries/images */,
+				CC4774E2A1C4C21D0880D45C /* line-chart-temperature.png in Copy Documentation/Libraries/images */,
 			);
 			name = "Copy Documentation/Libraries/images";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -622,6 +654,7 @@
 		5EA9C0DE1A2B3C4D5E6F7A80 /* SearchPattern.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchPattern.swift; sourceTree = "<group>"; };
 		C5B434FBE98D07CA72E52772 /* SearchMatchCountOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SearchMatchCountOverlay.swift; sourceTree = "<group>"; };
 		C7EA0187B5D9B1B338EC4C83 /* CursorLocationOverlay.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CursorLocationOverlay.swift; sourceTree = "<group>"; };
+		CC00936CC41261B29F3FC96A /* (lispkit clos support).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit clos support).md"; sourceTree = "<group>"; };
 		CC02EA052CBBC7D200ABFC6F /* LispPadOAuthConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LispPadOAuthConfig.swift; sourceTree = "<group>"; };
 		CC02EA072CBBF96800ABFC6F /* OAuthDemo.scm */ = {isa = PBXFileReference; lastKnownFileType = text; path = OAuthDemo.scm; sourceTree = "<group>"; };
 		CC0AD5B4306FB2A400B58056 /* LispPadTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = LispPadTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -630,6 +663,7 @@
 		CC0E57CB268FC73E00693DD2 /* DisplayMaze.scm */ = {isa = PBXFileReference; lastKnownFileType = text; path = DisplayMaze.scm; sourceTree = "<group>"; };
 		CC1896D9266D010400D384F6 /* DisplayTrees.scm */ = {isa = PBXFileReference; lastKnownFileType = text; path = DisplayTrees.scm; sourceTree = "<group>"; };
 		CC1896DC266D5A7A00D384F6 /* (lispkit archive zip).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit archive zip).md"; sourceTree = "<group>"; };
+		CC18A954386DFFCD950D0B05 /* (lispkit foundation-model gemini).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit foundation-model gemini).md"; sourceTree = "<group>"; };
 		CC1CBAE12F87129200D55310 /* DateInputModal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DateInputModal.swift; sourceTree = "<group>"; };
 		CC1CBAE32F878F0A00D55310 /* FlexDatePicker.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FlexDatePicker.swift; sourceTree = "<group>"; };
 		CC1CBAE62F8A796800D55310 /* ModalConfig.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModalConfig.swift; sourceTree = "<group>"; };
@@ -645,6 +679,8 @@
 		CC248F8C2958C8E000FFAAF0 /* IntField.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntField.swift; sourceTree = "<group>"; };
 		CC248F8E2959EF8000FFAAF0 /* (lisppad draw map).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lisppad draw map).md"; sourceTree = "<group>"; };
 		CC289F252EBC196E00299751 /* DocumentationBrowserState.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentationBrowserState.swift; sourceTree = "<group>"; };
+		CC2C644C657318F7142C5B7B /* function-chart-parabola.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "function-chart-parabola.png"; sourceTree = "<group>"; };
+		CC2E7B8014A477441CA396DC /* (lispkit system search).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit system search).md"; sourceTree = "<group>"; };
 		CC302E5026FE93F900835745 /* LispPadUI.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LispPadUI.swift; sourceTree = "<group>"; };
 		CC302E5A2700828600835745 /* SlideOverCard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SlideOverCard.swift; sourceTree = "<group>"; };
 		CC321E632F6DA8230094C57A /* RunProgram.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RunProgram.swift; sourceTree = "<group>"; };
@@ -665,9 +701,17 @@
 		CC327C5926111E9000BD7E32 /* CodeEditorTextStorageDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeEditorTextStorageDelegate.swift; sourceTree = "<group>"; };
 		CC327C5B2611201100BD7E32 /* Characters.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Characters.swift; sourceTree = "<group>"; };
 		CC33237E260A8E6900AD3307 /* DocumentationManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentationManager.swift; sourceTree = "<group>"; };
+		CC37A048629A63F913B30281 /* (lispkit sequence).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit sequence).md"; sourceTree = "<group>"; };
+		CC38D77A49EF705FEF44C670 /* (lispkit list util).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit list util).md"; sourceTree = "<group>"; };
+		CC3A939C4B2FDED5B348B1B2 /* (lispkit foundation-model gpt).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit foundation-model gpt).md"; sourceTree = "<group>"; };
 		CC3C97EB3092B494005B5C78 /* SheetPlacement.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SheetPlacement.swift; sourceTree = "<group>"; };
 		CC3C97ED3092BAD9005B5C78 /* FileManagerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileManagerView.swift; sourceTree = "<group>"; };
+		CC3F7589C5B0A5CF4B0A15F9 /* (lispkit logic).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit logic).md"; sourceTree = "<group>"; };
+		CC44BF377E720BE5E88A4746 /* pie-chart-revenue.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "pie-chart-revenue.png"; sourceTree = "<group>"; };
+		CC45E7941BC91EC06148680B /* (lispkit draw chart line).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit draw chart line).md"; sourceTree = "<group>"; };
+		CC4B2C713D69BD6A535A0469 /* line-chart-temperature.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "line-chart-temperature.png"; sourceTree = "<group>"; };
 		CC5157B626DA84AB0056B05B /* FileObserver.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FileObserver.swift; sourceTree = "<group>"; };
+		CC536E26E938F9079E5280A0 /* (lispkit draw chart pie).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit draw chart pie).md"; sourceTree = "<group>"; };
 		CC55DD7B2646B4C4001AAD10 /* MainView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = MainView.swift; sourceTree = "<group>"; };
 		CC55DD7F264869B7001AAD10 /* LispPadGlobals.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LispPadGlobals.swift; sourceTree = "<group>"; };
 		CC55DD8126492307001AAD10 /* DocStructure.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocStructure.swift; sourceTree = "<group>"; };
@@ -679,11 +723,13 @@
 		CC624CDE27412F74005F15B3 /* (lispkit prolog).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit prolog).md"; sourceTree = "<group>"; };
 		CC624CE02741364E005F15B3 /* (lispkit math stats).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit math stats).md"; sourceTree = "<group>"; };
 		CC624CE22741367E005F15B3 /* (lispkit math util).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit math util).md"; sourceTree = "<group>"; };
+		CC64ACE2BE2A8E79376599A9 /* function-chart-sincos.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "function-chart-sincos.png"; sourceTree = "<group>"; };
 		CC6598CC27240997004C9B89 /* SessionLog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SessionLog.swift; sourceTree = "<group>"; };
 		CC6598D227258405004C9B89 /* log.sld */ = {isa = PBXFileReference; lastKnownFileType = text; path = log.sld; sourceTree = "<group>"; };
 		CC6598D52725846D004C9B89 /* log.sld */ = {isa = PBXFileReference; lastKnownFileType = text; path = log.sld; sourceTree = "<group>"; };
 		CC6598DF27292CB6004C9B89 /* LogView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogView.swift; sourceTree = "<group>"; };
 		CC7236362EA3B74700E86419 /* Zoomable.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Zoomable.swift; sourceTree = "<group>"; };
+		CC72777F815C2E7B7510F676 /* (lispkit natural-language).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit natural-language).md"; sourceTree = "<group>"; };
 		CC76E6C72F981EBE00F3ABF4 /* IntentConsoleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = IntentConsoleView.swift; sourceTree = "<group>"; };
 		CC7A558E2997D3000014D600 /* (lispkit graph).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit graph).md"; sourceTree = "<group>"; };
 		CC7A55902997D4E60014D600 /* sample-graph.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "sample-graph.png"; sourceTree = "<group>"; };
@@ -707,6 +753,7 @@
 		CC84C27125FE791000758581 /* ConsoleView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsoleView.swift; sourceTree = "<group>"; };
 		CC84C27325FE79F500758581 /* Interpreter.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Interpreter.swift; sourceTree = "<group>"; };
 		CC853D4E2B54773800139243 /* Fractals.scm */ = {isa = PBXFileReference; lastKnownFileType = text; path = Fractals.scm; sourceTree = "<group>"; };
+		CC85616A089D0B8FEA8D9F6F /* (lispkit data-frame).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit data-frame).md"; sourceTree = "<group>"; };
 		CC890A53267E79F200FA8BAA /* CodeEditorKeyboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeEditorKeyboard.swift; sourceTree = "<group>"; };
 		CC890A55267E829100FA8BAA /* ConsoleEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsoleEditor.swift; sourceTree = "<group>"; };
 		CC890A57267E8CD000FA8BAA /* EditorTextViewDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EditorTextViewDelegate.swift; sourceTree = "<group>"; };
@@ -771,10 +818,13 @@
 		CC8B95D32609462800830B4F /* LispPad.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = LispPad.entitlements; sourceTree = "<group>"; };
 		CC8BBA27269E45EE00552B8F /* KeyCommand.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeyCommand.swift; sourceTree = "<group>"; };
 		CC8BBA2F26C041DA00552B8F /* Sierpinski.scm */ = {isa = PBXFileReference; lastKnownFileType = text; path = Sierpinski.scm; sourceTree = "<group>"; };
+		CC91182E5DD49CF847931211 /* (lispkit foundation-model).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit foundation-model).md"; sourceTree = "<group>"; };
+		CC963ED1947C5EF962D8322B /* (lispkit yaml).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit yaml).md"; sourceTree = "<group>"; };
 		CC972CDA2F804F930053156E /* TextInputModal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextInputModal.swift; sourceTree = "<group>"; };
 		CC972CDC2F807CC70053156E /* PlainFullScreenCover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlainFullScreenCover.swift; sourceTree = "<group>"; };
 		CC972CDE2F80851A0053156E /* ChoiceModal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ChoiceModal.swift; sourceTree = "<group>"; };
 		CC972CE02F816D170053156E /* AlertButton.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AlertButton.swift; sourceTree = "<group>"; };
+		CC973A4A78B5A7C55238579D /* bar-chart-engagements.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "bar-chart-engagements.png"; sourceTree = "<group>"; };
 		CC9F3D002B12016D00BBD631 /* turtle.sld */ = {isa = PBXFileReference; lastKnownFileType = text; path = turtle.sld; sourceTree = "<group>"; };
 		CCA3C68A2AFFE1FC00C0BDE6 /* AsyncResult.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AsyncResult.swift; sourceTree = "<group>"; };
 		CCA3C68D2B00193900C0BDE6 /* CanvasView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasView.swift; sourceTree = "<group>"; };
@@ -783,6 +833,7 @@
 		CCA3C69B2B043DB500C0BDE6 /* CanvasSizeEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasSizeEditor.swift; sourceTree = "<group>"; };
 		CCA3C69D2B0885A500C0BDE6 /* CanvasConsole.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CanvasConsole.swift; sourceTree = "<group>"; };
 		CCA3C69F2B09067200C0BDE6 /* ConsoleOutputView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ConsoleOutputView.swift; sourceTree = "<group>"; };
+		CCA5D7860B469168EA8A7C8F /* (lispkit system util).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit system util).md"; sourceTree = "<group>"; };
 		CCA5F56F2AF38BBE0009A97E /* Split.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Split.swift; sourceTree = "<group>"; };
 		CCA5F5712AF38BCA0009A97E /* SplitConfig.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = SplitConfig.swift; sourceTree = "<group>"; };
 		CCA5F5732AF38BD00009A97E /* Splitter.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Splitter.swift; sourceTree = "<group>"; };
@@ -794,6 +845,7 @@
 		CCA9E3D428A928FD00628DE5 /* (lispkit bitset).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit bitset).md"; sourceTree = "<group>"; };
 		CCA9E3D628A9C68B00628DE5 /* (lispkit math matrix).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit math matrix).md"; sourceTree = "<group>"; };
 		CCB51E993053F59C00543849 /* intents-xs.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "intents-xs.png"; sourceTree = "<group>"; };
+		CCB58C70FA6282A493C5A8DB /* (lispkit foundation-model claude).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit foundation-model claude).md"; sourceTree = "<group>"; };
 		CCBE134C272B3AEA0046F474 /* LogFilterView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LogFilterView.swift; sourceTree = "<group>"; };
 		CCBE134E272DE1450046F474 /* WebView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WebView.swift; sourceTree = "<group>"; };
 		CCBE1351272E0F410046F474 /* srfi */ = {isa = PBXFileReference; lastKnownFileType = folder; path = srfi; sourceTree = "<group>"; };
@@ -801,6 +853,7 @@
 		CCBEA7A92EB5667E005AD4A3 /* DocumentationDetailView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DocumentationDetailView.swift; sourceTree = "<group>"; };
 		CCBF9E6726C8744D00654D60 /* LocationLibrary.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LocationLibrary.swift; sourceTree = "<group>"; };
 		CCBF9E6926C890B400654D60 /* (lisppad location).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lisppad location).md"; sourceTree = "<group>"; };
+		CCC0B259B8D2E3523B04370C /* line-chart-generation.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "line-chart-generation.png"; sourceTree = "<group>"; };
 		CCC233632B45FA8B00C88C68 /* (lispkit format).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit format).md"; sourceTree = "<group>"; };
 		CCC233652B45FB6C00C88C68 /* (lispkit crypto).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit crypto).md"; sourceTree = "<group>"; };
 		CCC233672B45FBD000C88C68 /* (lispkit list set).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit list set).md"; sourceTree = "<group>"; };
@@ -824,7 +877,9 @@
 		CCC8565A261BADAD0080B96E /* CodeAnalyzer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CodeAnalyzer.swift; sourceTree = "<group>"; };
 		CCC8565C261CE5710080B96E /* TextDocument.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextDocument.swift; sourceTree = "<group>"; };
 		CCC8565F261D09410080B96E /* PreferencesView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PreferencesView.swift; sourceTree = "<group>"; };
+		CCCF4C578AAC3FF6D4A3F0F9 /* pie-chart-fruits.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "pie-chart-fruits.png"; sourceTree = "<group>"; };
 		CCDE104E27066FEF00F950FF /* OptionalScrollView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OptionalScrollView.swift; sourceTree = "<group>"; };
+		CCDFDD58EB13C02A038D296A /* bar-chart-temperature.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "bar-chart-temperature.png"; sourceTree = "<group>"; };
 		CCE4412D2F355F3700266C57 /* (lispkit pdf).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit pdf).md"; sourceTree = "<group>"; };
 		CCE4412F2F355FEB00266C57 /* (lispkit draw web).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit draw web).md"; sourceTree = "<group>"; };
 		CCE441312F35602900266C57 /* (lispkit draw map).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit draw map).md"; sourceTree = "<group>"; };
@@ -833,6 +888,7 @@
 		CCE441372F3564D100266C57 /* (lispkit image).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit image).md"; sourceTree = "<group>"; };
 		CCE441392F3564FE00266C57 /* (lispkit vision).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit vision).md"; sourceTree = "<group>"; };
 		CCE4413B2F35654700266C57 /* (lispkit image process).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit image process).md"; sourceTree = "<group>"; };
+		CCE550D442B9C221DD915FF5 /* (lispkit clos).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit clos).md"; sourceTree = "<group>"; };
 		CCE5701C26AC7E75008DF3D0 /* Sheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Sheet.swift; sourceTree = "<group>"; };
 		CCE5701E26AC7EBE008DF3D0 /* ScrollSheet.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ScrollSheet.swift; sourceTree = "<group>"; };
 		CCE57E0100000000000000A2 /* LispPad QuickLook.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = "LispPad QuickLook.appex"; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -893,6 +949,7 @@
 		CCEF3E2A27CA2C9F00FB56EB /* thread-states.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "thread-states.png"; sourceTree = "<group>"; };
 		CCEF3E2F27CA2E7D00FB56EB /* (lispkit thread channel).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit thread channel).md"; sourceTree = "<group>"; };
 		CCF1AEBB2EA062A300F1D5E6 /* LispPadIcon.icon */ = {isa = PBXFileReference; lastKnownFileType = folder.iconcomposer.icon; path = LispPadIcon.icon; sourceTree = "<group>"; };
+		CCF2407FEA66DB85F169C8C0 /* (lispkit cmdline).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit cmdline).md"; sourceTree = "<group>"; };
 		CCF8F09627C2E96700C2D660 /* FontMap.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FontMap.swift; sourceTree = "<group>"; };
 		CCF8F09927C431A800C2D660 /* iosevka-regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "iosevka-regular.ttf"; sourceTree = "<group>"; };
 		CCF8F09D27C4344100C2D660 /* iosevka-extended.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "iosevka-extended.ttf"; sourceTree = "<group>"; };
@@ -905,22 +962,13 @@
 		CCF8F0AF27C43EB500C2D660 /* Inconsolata-License.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = "Inconsolata-License.txt"; sourceTree = "<group>"; };
 		CCF8F0B127C43EE700C2D660 /* Inconsolata-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "Inconsolata-Regular.ttf"; sourceTree = "<group>"; };
 		CCF8F0B927C4489B00C2D660 /* FiraCode-Regular.ttf */ = {isa = PBXFileReference; lastKnownFileType = file; path = "FiraCode-Regular.ttf"; sourceTree = "<group>"; };
+		CCFA21C35FC348744EE29B1F /* (lispkit pretty-print).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit pretty-print).md"; sourceTree = "<group>"; };
 		CCFA680827653915009A599C /* (lispkit text-table).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit text-table).md"; sourceTree = "<group>"; };
 		CCFBC5BB26053FA900E29F99 /* LibraryManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = LibraryManager.swift; sourceTree = "<group>"; };
 		CCFBC5BD260543D100E29F99 /* EnvironmentManager.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentManager.swift; sourceTree = "<group>"; };
 		CCFBC5C126054D6C00E29F99 /* EnvironmentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = EnvironmentView.swift; sourceTree = "<group>"; };
 		CCFBC5CA2605F50B00E29F99 /* RichText.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RichText.swift; sourceTree = "<group>"; };
 		E01A536E91FA4E65ADA01C5E /* iPadKeyboard.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iPadKeyboard.swift; sourceTree = "<group>"; };
-		CCF2407FEA66DB85F169C8C0 /* (lispkit cmdline).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit cmdline).md"; sourceTree = "<group>"; };
-		CC536E26E938F9079E5280A0 /* (lispkit draw chart pie).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit draw chart pie).md"; sourceTree = "<group>"; };
-		CC38D77A49EF705FEF44C670 /* (lispkit list util).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit list util).md"; sourceTree = "<group>"; };
-		CC37A048629A63F913B30281 /* (lispkit sequence).md */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit sequence).md"; sourceTree = "<group>"; };
-		CCDFDD58EB13C02A038D296A /* bar-chart-temperature.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "bar-chart-temperature.png"; sourceTree = "<group>"; };
-		CC973A4A78B5A7C55238579D /* bar-chart-engagements.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "bar-chart-engagements.png"; sourceTree = "<group>"; };
-		CC64ACE2BE2A8E79376599A9 /* function-chart-sincos.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "function-chart-sincos.png"; sourceTree = "<group>"; };
-		CC2C644C657318F7142C5B7B /* function-chart-parabola.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "function-chart-parabola.png"; sourceTree = "<group>"; };
-		CCCF4C578AAC3FF6D4A3F0F9 /* pie-chart-fruits.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "pie-chart-fruits.png"; sourceTree = "<group>"; };
-		CC44BF377E720BE5E88A4746 /* pie-chart-revenue.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = "pie-chart-revenue.png"; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
@@ -1165,6 +1213,8 @@
 				CC8B952926079FBA00830B4F /* (lispkit bytevector).md */,
 				CC8B953126079FBA00830B4F /* (lispkit char-set).md */,
 				CC8B954226079FBA00830B4F /* (lispkit char).md */,
+				CCE550D442B9C221DD915FF5 /* (lispkit clos).md */,
+				CC00936CC41261B29F3FC96A /* (lispkit clos support).md */,
 				CCF2407FEA66DB85F169C8C0 /* (lispkit cmdline).md */,
 				CC8B954426079FBA00830B4F /* (lispkit combinator).md */,
 				CC8B953D26079FBA00830B4F /* (lispkit comparator).md */,
@@ -1173,6 +1223,7 @@
 				CCC233652B45FB6C00C88C68 /* (lispkit crypto).md */,
 				CC8B953626079FBA00830B4F /* (lispkit csv).md */,
 				CC8B953E26079FBA00830B4F /* (lispkit datatype).md */,
+				CC85616A089D0B8FEA8D9F6F /* (lispkit data-frame).md */,
 				CC8B953B26079FBA00830B4F /* (lispkit date-time).md */,
 				CC8B953F26079FBA00830B4F /* (lispkit debug).md */,
 				CC8B954F26079FBA00830B4F /* (lispkit disjoint-set).md */,
@@ -1181,6 +1232,7 @@
 				CC7A9914303D047C007C7347 /* (lispkit draw chart).md */,
 				CCA9E3CE28A926BB00628DE5 /* (lispkit draw chart bar).md */,
 				CCC6B5233027656B00282F28 /* (lispkit draw chart function).md */,
+				CC45E7941BC91EC06148680B /* (lispkit draw chart line).md */,
 				CC536E26E938F9079E5280A0 /* (lispkit draw chart pie).md */,
 				CCE441312F35602900266C57 /* (lispkit draw map).md */,
 				CC8B953526079FBA00830B4F /* (lispkit draw turtle).md */,
@@ -1188,6 +1240,10 @@
 				CCE441352F35613100266C57 /* (lispkit dynamic).md */,
 				CC8B952F26079FBA00830B4F /* (lispkit enum).md */,
 				CCC233632B45FA8B00C88C68 /* (lispkit format).md */,
+				CC91182E5DD49CF847931211 /* (lispkit foundation-model).md */,
+				CCB58C70FA6282A493C5A8DB /* (lispkit foundation-model claude).md */,
+				CC18A954386DFFCD950D0B05 /* (lispkit foundation-model gemini).md */,
+				CC3A939C4B2FDED5B348B1B2 /* (lispkit foundation-model gpt).md */,
 				CC7A558E2997D3000014D600 /* (lispkit graph).md */,
 				CC8B953A26079FBA00830B4F /* (lispkit gvector).md */,
 				CC8B954526079FBA00830B4F /* (lispkit hashtable).md */,
@@ -1211,6 +1267,7 @@
 				CC624CE02741364E005F15B3 /* (lispkit math stats).md */,
 				CCA9E3D628A9C68B00628DE5 /* (lispkit math matrix).md */,
 				CC624CE22741367E005F15B3 /* (lispkit math util).md */,
+				CC72777F815C2E7B7510F676 /* (lispkit natural-language).md */,
 				CC8B954C26079FBA00830B4F /* (lispkit object).md */,
 				CCE4412D2F355F3700266C57 /* (lispkit pdf).md */,
 				CC8B953326079FBA00830B4F /* (lispkit port).md */,
@@ -1218,6 +1275,8 @@
 				CC8B954A26079FBA00830B4F /* (lispkit queue).md */,
 				CC8B954726079FBA00830B4F /* (lispkit record).md */,
 				CC8B954B26079FBA00830B4F /* (lispkit regexp).md */,
+				CC3F7589C5B0A5CF4B0A15F9 /* (lispkit logic).md */,
+				CCFA21C35FC348744EE29B1F /* (lispkit pretty-print).md */,
 				CC37A048629A63F913B30281 /* (lispkit sequence).md */,
 				CCE80A242CEFF4BA008C63A2 /* (lispkit serialize).md */,
 				CC8B952D26079FBA00830B4F /* (lispkit set).md */,
@@ -1232,6 +1291,8 @@
 				CC8B953726079FBA00830B4F /* (lispkit system).md */,
 				CCE80A122CEFF21B008C63A2 /* (lispkit system keychain).md */,
 				CCE80A142CEFF252008C63A2 /* (lispkit system pasteboard).md */,
+				CC2E7B8014A477441CA396DC /* (lispkit system search).md */,
+				CCA5D7860B469168EA8A7C8F /* (lispkit system util).md */,
 				CC8B952226079FBA00830B4F /* (lispkit test).md */,
 				CCFA680827653915009A599C /* (lispkit text-table).md */,
 				CCEF3E2927CA2BEB00FB56EB /* (lispkit thread).md */,
@@ -1243,6 +1304,7 @@
 				CC8B953826079FBA00830B4F /* (lispkit vector).md */,
 				CCE441392F3564FE00266C57 /* (lispkit vision).md */,
 				CC7A9916303D04CC007C7347 /* (lispkit wt-tree).md */,
+				CC963ED1947C5EF962D8322B /* (lispkit yaml).md */,
 				CCEF3E2B27CA2D1A00FB56EB /* images */,
 			);
 			path = Libraries;
@@ -1505,6 +1567,8 @@
 				CC64ACE2BE2A8E79376599A9 /* function-chart-sincos.png */,
 				CC973A4A78B5A7C55238579D /* bar-chart-engagements.png */,
 				CCDFDD58EB13C02A038D296A /* bar-chart-temperature.png */,
+				CCC0B259B8D2E3523B04370C /* line-chart-generation.png */,
+				CC4B2C713D69BD6A535A0469 /* line-chart-temperature.png */,
 				CCC6B5293027761B00282F28 /* applet-program-model.png */,
 				CCC6B52B3027766500282F28 /* intent-source-selection.png */,
 				CCC6B52D3027768000282F28 /* program-intent.png */,

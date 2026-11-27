@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="en">
+<!--
+SPDX-FileCopyrightText: 2026 Artyom Bologov
+SPDX-License-Identifier: MIT
+-->
+  <head>
+    <meta charset="utf-8">
+    <title>SRFI 273: Extensions to Data (Type-)Checking</title>
+  <style>pre.example { margin-left: 2em; }</style>
+    <meta name="viewport" content="width=device-width, initial-scale=1"></head>
+  <body>
+<H2><a name="lp-srfi-273">Title</a></H2>
+
+Extensions to Data (Type-)Checking
+
+<h2>Author</h2>
+
+Artyom Bologov
+
+<h2 id="status">Status</h2>
+
+    <p>This SRFI is currently in <em>final</em> status.  Here is <a href="https://srfi.schemers.org/srfi-process.html">an explanation</a> of each status that a SRFI can hold.  To provide input on this SRFI, please send email to <code><a href="mailto:srfi+minus+273+at+srfi+dotschemers+dot+org">srfi-273@<span class="antispam">nospam</span>srfi.schemers.org</a></code>.  To subscribe to the list, follow <a href="https://srfi.schemers.org/srfi-list-subscribe.html">these instructions</a>.  You can access previous messages via the mailing list <a href="https://srfi-email.schemers.org/srfi-273/">archive</a>.</p>
+    <ul>
+      <li>Received: 2026-05-13</li>
+      <li>Draft #1 published: 2026-05-18</li>
+      <li>Draft #2 published: 2026-06-03</li>
+      <li>Draft #3 published: 2026-06-19</li>
+      <li>Draft #4 published: 2026-07-08</li>
+      <li>Draft #5 published: 2026-07-18</li>
+      <li>Finalized: 2026-08-03</li>
+    </ul>
+
+<h2 id="toc">Table of contents</h2>
+<ul>
+  <li><a href="#rationale">Rationale</a></li>
+  <li><a href="#synopsis">Synopsis</a></li>
+  <li>
+    <a href="#specification">Specification</a>
+    <ul>
+      <li><a href="#spec--return-value">Return value(s) checking: (srfi 253) (lambda-checked args [=> (predicate ...)] body...), (case-lambda-checked (args [=> (predicate ...)] body ...) ...), and (define-checked (name args ...) [=> (predicate ...)] body ...)</a></li>
+      <li><a href="#spec--check-case-arrow">Arrow clauses (predicate => procedure) in check-case</a></li>
+      <li><a href="#spec--check-impl">auxiliary syntax (check-impl? datum)</a></li>
+      <li><a href="#spec--define-check">(srfi 273) syntax (define-check name predicate)</a></li>
+      <li><a href="#spec--declare-checked">(srfi 273) syntax (declare-checked name predicate) | (declare-checked (name args ...) [=> (predicate ...)])</a></li>
+      <li><a href="#spec--define-values-checked">(srfi 273) syntax (define-values-checked (vars ...) (checks ...) form)</a></li>
+      <li>
+        <a href="#spec--check-patterns">Optimizable check patterns / combinators</a>
+        <ul>
+          <li><a href="#spec--check-patterns--disjoin">(srfi 235) (disjoin pred ...)</a></li>
+          <li><a href="#spec--check-patterns--conjoin">(srfi 235) (conjoin pred ...)</a></li>
+          <li><a href="#spec--check-patterns--complement">(srfi 235) (complement pred)</a></li>
+          <li><a href="#spec--check-patterns--member">(srfi 26 + r7rs) (cut memv &lt;> '(items ...)) or (cut memv &lt;> (list items ...))</a></li>
+          <li><a href="#spec--check-patterns--equal">(srfi 26 + r7rs) (cut eqv? &lt;> constant)</a></li>
+          <li><a href="#spec--check-patterns--list-of">(srfi 26 + srfi 1) (cut every pred &lt;>)</a></li>
+          <li><a href="#spec--check-patterns--vector-of">(srfi 26 + srfi 43) (cut vector-every pred &lt;>)</a></li>
+          <li><a href="#spec--check-patterns--any-none">(srfi 235) (constantly #t) and (constantly #f)</a></li>
+          <li><a href="#spec--check-patterns--dependent-types">Dependent types</a></li>
+        </ul>
+      </li>
+    </ul>
+  </li>
+  <li><a href="#implementation">Implementation</a></li>
+  <li><a href="#acknowledgements">Acknowledgements</a></li>
+  <li><a href="#copyright">Copyright</a></li>
+</ul>
+
+<h2 id="abstract">Abstract</h2>
+
+<p>
+  The original <a href="https://srfi.schemers.org/srfi-253/">SRFI 253</a> established a basis for type-checked (or otherwise checked) data handling.
+  But it lacked some quality-of-life features.
+  This SRFI extends SRFI 253 to match existing implementation practice and common sense.
+  Provided extensions are:
+  check aliasing with <a href="#spec--define-check"><code>define-check</code></a>;
+  pre- and post-declaration of type / check with <a href="#spec--declare-checked"><code>declare-checked</code></a>;
+  <a href="#spec--return-value">return value checks</a>
+  in <code>lambda-checked</code>, <code>case-lambda-checked</code>, and <code>define-checked</code>;
+  and some optimizable, supported, and explicitly unsupported patterns suggested to implementors.
+</p>
+
+<h2 id="rationale">Rationale</h2>
+
+<p>
+  <a href="https://srfi.schemers.org/srfi-253/">SRFI 253</a> was good in establishing a fundamental set of data-checking primitives.
+  It enabled portable strongly typed programming on multiple implementations.
+  However, there was some incompleteness and mismatch with implementation practice in it.
+  In particular:
+</p>
+
+<ul>
+  <li> <code>define-checked</code> and the like did not allow return-value checking. This meant that compiled procedures lacked important metadata useful for optimization.
+  <li> Implementations’ primitives to pre- and post-declare checks for an entity were not included in SRFI 253, despite being part of prior art.
+  <li> In general, some implementation practice / APIs were woefully ignored.
+  <li> SRFI 253 focused on individual type-specific predicates, but lacked more general and composable notions, like union and intersection checks / types. While not many implementations have such involved types, supporting these can make programs faster and more correct on the supporting implementations.
+</ul>
+
+<p>
+  This SRFI extends SRFI 253 based on additional exposure to type systems in languages like Common Lisp, TypeScript, and Haskell.
+  It closes the gaps left by SRFI 253, two years after its publication.
+  Hopefully, there won’t be a need for a third SRFI in this series.
+</p>
+
+<h2 id="synopsis">Synopsis</h2>
+
+<p>
+  This SRFI extends SRFI 253 to match the practice / behavior of many implementations,
+  and to add quality-of-life features that are not present in implementations but are nonetheless a logical extension of SRFI 253 ethos.
+  Thus it makes Scheme code with 253’s primitives even more optimizable, correct, and compliant.
+  Backwards compatibility with SRFI 253 is an explicit priority, so all code written with SRFI 253 continues to work in implementations including this SRFI.
+</p>
+
+<p>
+  Included features (painfully missing from SRFI 253) are:
+</p>
+
+<ul>
+  <li> Return-value checking for <code>lambda-checked</code>, <code>case-lambda-checked</code> (whenever available), and <code>define-checked</code> in procedure case.
+  <li> Check aliasing/definition with <code>define-check</code>.
+  <li> <code>declare-checked</code> syntax for pre-definition / post-definition / declaration of checks for a given procedure/variable. Matches Chicken Scheme <code>:</code> syntax and Common Lisp <code>declaim ftype / ftype</code> macro.
+  <li> <code>define-values-checked</code> to match the <code>define-checked</code>
+    and <a href="https://standards.scheme.org/r7rs-html5/index.html#define"><code>define</code></a> duality.
+  <li> <code>check-impl?</code> auxiliary syntax to fall through to implementation-specific types / checks.
+  <li> Suggested pattern optimization to enable e.g. union types.
+</ul>
+
+<h2 id="specification">Specification</h2>
+
+<h3 id="spec--return-value">Return value(s) checking: (srfi 253) (lambda-checked args [=&gt; (predicate ...)] body...), (case-lambda-checked (args [=&gt; (predicate ...)] body ...) ...), and (define-checked (name args ...) [=&gt; (predicate ...)] body ...) <a href="#spec--return-value">#</a></h3>
+
+<p>
+  SRFI 253 included a way to specify argument checks for procedures via <code>lambda-checked</code> and the like.
+  However, what was missing was return-value checking.
+  Most implementations supporting type annotations also support return-type checks.
+  SRFI 253 not mentioning these and leaving return-value checking to
+  <a href="https://srfi.schemers.org/srfi-253/srfi-253.html#spec--values-checked">values-checked</a> form
+  was an under-specification.
+  Thus this addition.
+</p>
+
+<p>
+  Implementations supporting this SRFI must support return-value checking via a <code>=&gt;</code> operator in procedure-creating checking forms, in particular the
+  <code>lambda-checked</code>, <code>case-lambda-checked</code> (whenever available), and <code>define-checked</code> procedure forms.
+  This operator should be followed by a parenthesized list of predicates checking the return value(s).
+  (Note that parentheses are not optional, like in
+  <a href="https://srfi.schemers.org/srfi-253/srfi-253.html#spec--values-checked">SRFI-253 value-checked</a>).
+  It is an error if any of these predicate checks returns false.
+</p>
+
+<p>
+  Use of <code>=&gt;</code> for this might be seen as an unnecessary overload of an
+  <a href="https://standards.scheme.org/r7rs-html5/index.html#=%3E">already overused symbol</a>.
+  But this is the most minimal and recognizable choice of an operator.
+  It is also similar in syntax to e.g. JavaScript arrow functions.
+</p>
+
+<h3 id="spec--check-case-arrow">Arrow clauses (predicate =&gt; procedure) in check-case <a href="#spec--check-case-arrow">#</a></h3>
+
+<p>
+  SRFI 253 <a href="https://srfi.schemers.org/srfi-253/srfi-253.html#spec--check-case">check-case</a>,
+  despite an obvious analogy with <a href="https://standards.scheme.org/r7rs-html5/index.html#case">standard case macro</a>,
+  did not mention an arrow clause, feeding the data returned by <var>predicate</var> into a <var>procedure</var>.
+  Implementations supporting SRFI 253 might support this syntax, but portable code must not rely on it working in <code>check-case</code>.
+</p>
+
+<p>
+  It’s relatively useless anyway.
+</p>
+
+<h3 id="spec--check-impl">auxiliary syntax (check-impl? datum) <a href="#spec--check-impl">#</a></h3>
+
+<p>
+  This form, when used in either of SRFI 253 or this SRFI primitives as a checking predicate, passes the <var>datum</var> to the implementation unaltered.
+  Likely to mean implementation-specific type / check applied to the respective argument.
+  The form itself is discarded as a non-predicate.
+  This is an escape hatch to cover types / checks not having standard predicates.
+</p>
+
+<p>
+  <code>check-impl?</code> is not guaranteed to work in <code>check-arg</code>, because <code>check-arg</code> might be implemented as a procedure.
+  <code>check-impl?</code> should be avoided in this case.
+</p>
+
+<pre>
+(values-checked ((check-impl? uint)) -1) ;; is an error
+(define-checked (ref (data (check-impl? pointer)) (idx <a href="https://standards.scheme.org/r7rs-html5/index.html#integer?">integer?</a>))
+  (implementation-specific-ffi-pointer-ref data idx))
+</pre>
+
+<h3 id="spec--define-check">(srfi 273) syntax (define-check name predicate) <a href="#spec--define-check">#</a></h3>
+
+<p>
+  This form defines a new <var>name</var>-d checking predicate based on the provided <var>predicate</var> (possibly evaluated).
+  In the simplest implementation form, it might be a mere <code>define</code> aliasing a <var>predicate</var> value to <var>name</var>.
+  In a more complex, type-based implementation, it may define a new type derived from <var>predicate</var>-matching type, whenever derivable.
+</p>
+
+<p>
+  Implementations — especially compiled and/or statically typed — may require <code>define-check</code> to happen in a separate module from its first use.
+  This is to make static type inference easier.
+  However, implementors must allow intra-module <code>define-check</code>, possibly falling back to dynamic predicate definition.
+</p>
+
+<pre>
+(define-check any? (constantly #t))
+(define-check email? <a href="https://standards.scheme.org/r7rs-html5/index.html#string?">string?</a>)
+(define-check positive-integer? (conjoin <a href="https://standards.scheme.org/r7rs-html5/index.html#integer?">integer?</a> <a href="https://standards.scheme.org/r7rs-html5/index.html#positive?">positive?</a>))
+
+(check-arg email? "srfi-273@example.com") ;; terminates normally
+(check-arg positive-integer? -3) ;; is an error
+</pre>
+
+<h3 id="spec--declare-checked">(srfi 273) syntax (declare-checked name predicate) | (declare-checked (name args ...) [=&gt; (predicate ...)]) <a href="#spec--declare-checked">#</a></h3>
+
+<p>
+  This syntax declares checks for a given value (in the first form) before / after the value itself was bound to a <var>name</var>.
+  Or argument / return checks for a procedure defined separately.
+  In the case of the procedure check declaration, argument checks are specified as either <code>(arg pred?)</code> (list of 2 elements) or <code>arg</code> (a single symbol,) like in <code>define-checked</code>.
+  Return value type checks, introduced by <code>=&gt;</code> symbol, are syntactically optional.
+  They specify the checks for procedure return value(s) when provided.
+</p>
+
+<p>
+  The return value is unspecified.
+</p>
+
+<p>
+  It is highly recommended that checked declaration be supported even for symbols from other libraries.
+  This supports post-factum type hardening, similar to TypeScript type declaration files.
+</p>
+
+<pre>
+;; Declare checks for pre-existing standard procedures
+(declare-checked (negative? (x real?)) =&gt; (boolean?))
+
+;; Declare the contract for a function before it is defined
+(declare-checked (numbered-string (str <a href="https://standards.scheme.org/r7rs-html5/index.html#string?">string?</a>) (idx <a href="https://standards.scheme.org/r7rs-html5/index.html#integer?">integer?</a>)) =&gt; (string?))
+(define (numbered-string str idx)
+  (<a href="https://standards.scheme.org/r7rs-html5/index.html#string-append">string-append</a> str (<a href="https://standards.scheme.org/r7rs-html5/index.html#number-%3Estring">number-&gt;string</a> idx)))
+</pre>
+
+<p>
+  A previous version of this SRFI document used <code>declare-checked</code> only listing types without argument names.
+  Argument names were added because there’s a descriptive function to <code>declare-checked</code>:
+  to make fellow programmers’ codebase exploration easier,
+  without the need to consult procedure definitions in addition to <code>declare-checked</code> signatures.
+</p>
+
+<h3 id="spec--define-values-checked">(srfi 273) syntax (define-values-checked (vars ...) (checks ...) form) <a href="#spec--define-values-checked">#</a></h3>
+
+<p>
+Same as <a href="https://standards.scheme.org/r7rs-html5/index.html#define-values">define-values</a>, but makes sure the values returned by <var>form</var> abide by <var>checks</var>.
+Further symbol value modifications may be checked too.
+
+<h3 id="spec--check-patterns">Optimizable check patterns / combinators</h3>
+
+<p>
+  While SRFI 253 established behaviors for primitive/built-in types,
+  it didn’t specify something like union types of sequence types.
+  This is an under-specification.
+  The proposed solution is to optimize the most obvious patterns used for these.
+  Say, as <a href="https://srfi.schemers.org/srfi-235/srfi-235.html">SRFI 235 combinators</a>.
+  Or <a href="https://srfi.schemers.org/srfi-26/srfi-26.html">SRFI 26 pseudo-currying</a>.
+</p>
+
+<p>
+  While all of these are listed here as relying on existing SRFI primitives,
+  code analysis that can prove the equivalence of the combinator used with these
+  can safely optimize these patterns:
+</p>
+
+<pre>
+(<a href="https://standards.scheme.org/r7rs-html5/index.html#lambda">lambda</a> (x) (<a href="https://standards.scheme.org/r7rs-html5/index.html#and">and</a> (integer? x) (positive? x)))
+;; === (conjoin integer? positive?)
+(<a href="https://standards.scheme.org/r7rs-html5/index.html#lambda">lambda</a> (x) (<a href="https://standards.scheme.org/r7rs-html5/index.html#not">not</a> (integer? x)))
+;; === (complement integer?)
+</pre>
+
+<p>
+  Note that none of these are required for this SRFI compliance,
+  and will work even in the absence of any special treatment from the implementation.
+  These are combinators working with procedures, after all.
+</p>
+
+<h4 id="spec--check-patterns--disjoin">(srfi 235) (disjoin pred ...)</h4>
+
+<p>
+  Effectively a union check/type.
+</p>
+
+<h4 id="spec--check-patterns--conjoin">(srfi 235) (conjoin pred ...)</h4>
+
+<p>
+  Effectively an intersection check/type.
+</p>
+
+<h4 id="spec--check-patterns--complement">(srfi 235) (complement pred)</h4>
+
+<p>
+  Not check/type.
+</p>
+
+<h4 id="spec--check-patterns--member">(srfi 26 + r7rs) (cut memv &lt;&gt; '(items ...)) or (cut memv &lt;&gt; (list items ...))</h4>
+
+<p>
+  Member check/type against constants.
+  <code>memv</code> is picked specifically, as it’s close to implementation-specific type systems,
+  unlike more involved and non-optimizable <code>member</code>.
+</p>
+
+<h4 id="spec--check-patterns--equal">(srfi 26 + r7rs) (cut eqv? &lt;> constant)</h4>
+
+<p>
+  Single-member check/type.
+</p>
+
+<h4 id="spec--check-patterns--list-of">(srfi 26 + srfi 1) (cut every pred &lt;&gt;)</h4>
+
+<p>
+  List-of check.
+</p>
+
+<h4 id="spec--check-patterns--vector-of">(srfi 26 + srfi 43) (cut vector-every pred &lt;&gt;)</h4>
+
+<p>
+  Vector-of check.
+</p>
+
+<h4 id="spec--check-patterns--any-none">(srfi 235) (constantly #t) and (constantly #f)</h4>
+
+<p>
+  Top/any check/type; and bottom/none check/type respectively.
+</p>
+
+<h4 id="spec--check-patterns--dependent-types">Dependent types</h4>
+
+<p>
+  Neither SRFI 253 nor SRFI 273 provide dependent types.
+  This glaring omission is due to focus on simplicity and predicate-based checks.
+  It’s hard to come up with a syntax for dependent types when the unit of type checking is a predicate.
+  This missing feature can be added by individual implementations, and may deserve a separate SRFI derived from 253 / 273.
+  But not today.
+</p>
+
+<h2 id="implementation">Implementation</h2>
+
+<p>
+  Find the sample implementation for return value checking in the <a href="https://github.com/scheme-requests-for-implementation/srfi-253">SRFI 253 repository</a>.
+  It is also contributed to most existing SRFI 253 implementations
+  (<a href="https://gitlab.com/ThatGeoGuy/srfi-253/-/merge_requests/6">Chicken</a>,
+  <a href="https://github.com/ashinn/chibi-scheme/pull/1107">Chibi</a>,
+  <a href="https://github.com/shirok/Gauche/pull/1273">Gauche</a>,
+  <a href="https://gitlab.com/kashell/Kawa/-/merge_requests/54">Kawa</a>,), ETA unspecified.
+</p>
+
+<p>
+  As for <code>(srfi 273)</code> APIs, here’s the minimal implementation:
+</p>
+
+<pre>
+(<a href="https://standards.scheme.org/r7rs-html5/index.html#define-syntax">define-syntax</a> <a href="#spec--define-check">define-check</a>
+  (<a href="https://standards.scheme.org/r7rs-html5/index.html#syntax-rules">syntax-rules</a> ()
+    ((_ name predicate)
+     (<a href="https://standards.scheme.org/r7rs-html5/index.html#define">define</a> name predicate))))
+(define-syntax <a href="#spec--define-values-checked">define-values-checked</a>
+  (syntax-rules ()
+    ((_ (vars ...) (checks ...) form)
+     (<a href="https://standards.scheme.org/r7rs-html5/index.html#define-values">define-values</a> (vars ...) form))))
+(define-syntax <a href="#spec--declare-checked">declare-checked</a>
+  (syntax-rules ()
+    ((_ name predicate)
+     (<a href="https://standards.scheme.org/r7rs-html5/index.html#when">when</a> #f #f))
+    ((_ (name . args))
+     (when #f #f))
+    ((_ (name . args) =&gt; return)
+     (when #f #f))))
+</pre>
+
+<h2 id="acknowledgements">Acknowledgements</h2>
+
+<p>
+  Thanks to Yukari Hafner for working on <code>trivial-arguments</code> Common Lisp library,
+  where the author of this SRFI have contributed function type inspection,
+  inspiring (removed) <code>procedure-check-of</code>.
+</p>
+
+<p>
+  Thanks also to Felix Winkelmann for working on CRUNCH compiler,
+  during the use of which the need for type-checking macros manifested.
+</p>
+
+<p>
+  Thanks to CHICKEN Scheme wiki contributors for the mention of <a href="https://wiki.call-cc.org/man/5/Types#type-syntax">dependent types</a>.
+  While these are not included in this SRFI, the omission is clear enough to inform further efforts.
+</p>
+
+<p>
+  Thanks to John Cowan and Peter McGoron for the discussion on better
+  <code>procedure-check-of</code>
+  and <code>check-of</code>
+  (previously <code>derive-check</code>) design.
+  While all of these were removed, the discussion might serve future efforts.
+</p>
+
+<p>
+  And thanks to Arthur Gleckler for shepherding the SRFI process responsibly and meticulously, despite everything.
+</p>
+
+<h2 id="copyright">Copyright</h2>
+<p>&copy; 2026 Artyom Bologov.</p>
+
+<p>
+  Permission is hereby granted, free of charge, to any person
+  obtaining a copy of this software and associated documentation files
+  (the "Software"), to deal in the Software without restriction,
+  including without limitation the rights to use, copy, modify, merge,
+  publish, distribute, sublicense, and/or sell copies of the Software,
+  and to permit persons to whom the Software is furnished to do so,
+  subject to the following conditions:</p>
+
+<p>
+  The above copyright notice and this permission notice (including the
+  next paragraph) shall be included in all copies or substantial
+  portions of the Software.</p>
+
+<p>
+  THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND,
+  EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+  MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND
+  NONINFRINGEMENT.  IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS
+  BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN
+  ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+  CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+  SOFTWARE.</p>
+
+  <hr>
+  <address>Editor: <a href="mailto:srfi-editors+at+srfi+dot+schemers+dot+org">Arthur A. Gleckler</a></address></body></html>

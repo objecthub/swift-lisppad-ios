@@ -34,6 +34,10 @@
 		<string>(lispkit char-set).md</string>
 		<key>lispkit char</key>
 		<string>(lispkit char).md</string>
+		<key>lispkit clos</key>
+		<string>(lispkit clos).md</string>
+		<key>lispkit clos support</key>
+		<string>(lispkit clos support).md</string>
 		<key>lispkit cmdline</key>
 		<string>(lispkit cmdline).md</string>
 		<key>lispkit combinator</key>
@@ -48,6 +52,8 @@
 		<string>(lispkit crypto).md</string>
 		<key>lispkit csv</key>
 		<string>(lispkit csv).md</string>
+		<key>lispkit data-frame</key>
+		<string>(lispkit data-frame).md</string>
 		<key>lispkit datatype</key>
 		<string>(lispkit datatype).md</string>
 		<key>lispkit date-time</key>
@@ -66,6 +72,8 @@
 		<string>(lispkit draw chart bar).md</string>
 		<key>lispkit draw chart function</key>
 		<string>(lispkit draw chart function).md</string>
+		<key>lispkit draw chart line</key>
+		<string>(lispkit draw chart line).md</string>
 		<key>lispkit draw chart pie</key>
 		<string>(lispkit draw chart pie).md</string>
 		<key>lispkit draw map</key>
@@ -80,6 +88,14 @@
 		<string>(lispkit enum).md</string>
 		<key>lispkit format</key>
 		<string>(lispkit format).md</string>
+		<key>lispkit foundation-model</key>
+		<string>(lispkit foundation-model).md</string>
+		<key>lispkit foundation-model claude</key>
+		<string>(lispkit foundation-model claude).md</string>
+		<key>lispkit foundation-model gemini</key>
+		<string>(lispkit foundation-model gemini).md</string>
+		<key>lispkit foundation-model gpt</key>
+		<string>(lispkit foundation-model gpt).md</string>
 		<key>lispkit graph</key>
 		<string>(lispkit graph).md</string>
 		<key>lispkit gvector</key>
@@ -114,6 +130,8 @@
 		<string>(lispkit location).md</string>
 		<key>lispkit log</key>
 		<string>(lispkit log).md</string>
+		<key>lispkit logic</key>
+		<string>(lispkit logic).md</string>
 		<key>lispkit markdown</key>
 		<string>(lispkit markdown).md</string>
 		<key>lispkit match</key>
@@ -126,12 +144,16 @@
 		<string>(lispkit math matrix).md</string>
 		<key>lispkit math util</key>
 		<string>(lispkit math util).md</string>
+		<key>lispkit natural-language</key>
+		<string>(lispkit natural-language).md</string>
 		<key>lispkit object</key>
 		<string>(lispkit object).md</string>
 		<key>lispkit pdf</key>
 		<string>(lispkit pdf).md</string>
 		<key>lispkit port</key>
 		<string>(lispkit port).md</string>
+		<key>lispkit pretty-print</key>
+		<string>(lispkit pretty-print).md</string>
 		<key>lispkit prolog</key>
 		<string>(lispkit prolog).md</string>
 		<key>lispkit queue</key>
@@ -168,6 +190,10 @@
 		<string>(lispkit system keychain).md</string>
 		<key>lispkit system pasteboard</key>
 		<string>(lispkit system pasteboard).md</string>
+		<key>lispkit system search</key>
+		<string>(lispkit system search).md</string>
+		<key>lispkit system util</key>
+		<string>(lispkit system util).md</string>
 		<key>lispkit test</key>
 		<string>(lispkit test).md</string>
 		<key>lispkit text-table</key>
@@ -190,6 +216,8 @@
 		<string>(lispkit vision).md</string>
 		<key>lispkit wt-tree</key>
 		<string>(lispkit wt-tree).md</string>
+		<key>lispkit yaml</key>
+		<string>(lispkit yaml).md</string>
 	</dict>
 	<key>web</key>
 	<dict>
@@ -217,6 +245,8 @@
 		<string>srfi/srfi-19.html</string>
 		<key>srfi 23</key>
 		<string>srfi/srfi-23.html</string>
+		<key>srfi 25</key>
+		<string>srfi/srfi-25.html</string>
 		<key>srfi 26</key>
 		<string>srfi/srfi-26.html</string>
 		<key>srfi 27</key>
@@ -269,16 +299,24 @@
 		<string>srfi/srfi-112.html</string>
 		<key>srfi 113</key>
 		<string>srfi/srfi-113.html</string>
+		<key>srfi 116</key>
+		<string>srfi/srfi-116.html</string>
+		<key>srfi 117</key>
+		<string>srfi/srfi-117.html</string>
 		<key>srfi 118</key>
 		<string>srfi/srfi-118.html</string>
 		<key>srfi 121</key>
 		<string>srfi/srfi-121.html</string>
 		<key>srfi 125</key>
 		<string>srfi/srfi-125.html</string>
+		<key>srfi 127</key>
+		<string>srfi/srfi-127.html</string>
 		<key>srfi 128</key>
 		<string>srfi/srfi-128.html</string>
 		<key>srfi 129</key>
 		<string>srfi/srfi-129.html</string>
+		<key>srfi 131</key>
+		<string>srfi/srfi-131.html</string>
 		<key>srfi 132</key>
 		<string>srfi/srfi-132.html</string>
 		<key>srfi 133</key>
@@ -321,7 +359,11 @@
 		<string>srfi/srfi-165.html</string>
 		<key>srfi 166</key>
 		<string>srfi/srfi-166.html</string>
-		<key>srfi 167</key>
+		<key>srfi 167 engine</key>
+		<string>srfi/srfi-167.html</string>
+		<key>srfi 167 memory</key>
+		<string>srfi/srfi-167.html</string>
+		<key>srfi 167 pack</key>
 		<string>srfi/srfi-167.html</string>
 		<key>srfi 173</key>
 		<string>srfi/srfi-173.html</string>
@@ -375,6 +417,8 @@
 		<string>srfi/srfi-229.html</string>
 		<key>srfi 230</key>
 		<string>srfi/srfi-230.html</string>
+		<key>srfi 231</key>
+		<string>srfi/srfi-231.html</string>
 		<key>srfi 232</key>
 		<string>srfi/srfi-232.html</string>
 		<key>srfi 233</key>
@@ -385,6 +429,24 @@
 		<string>srfi/srfi-236.html</string>
 		<key>srfi 239</key>
 		<string>srfi/srfi-239.html</string>
+		<key>srfi 253</key>
+		<string>srfi/srfi-253.html</string>
+		<key>srfi 258</key>
+		<string>srfi/srfi-258.html</string>
+		<key>srfi 272</key>
+		<string>srfi/srfi-272.html</string>
+		<key>srfi 273</key>
+		<string>srfi/srfi-273.html</string>
+		<key>srfi 275 iri</key>
+		<string>srfi/srfi-275.html</string>
+		<key>srfi 275 normalize</key>
+		<string>srfi/srfi-275.html</string>
+		<key>srfi 275 path</key>
+		<string>srfi/srfi-275.html</string>
+		<key>srfi 275 uri</key>
+		<string>srfi/srfi-275.html</string>
+		<key>srfi 275 utils</key>
+		<string>srfi/srfi-275.html</string>
 		<key>srfi sicp</key>
 		<string>srfi/srfi-216.html</string>
 		<key>scheme bitwise</key>
@@ -403,8 +465,14 @@
 		<string>srfi/srfi-125.html</string>
 		<key>scheme ideque</key>
 		<string>srfi/srfi-134.html</string>
+		<key>scheme ilist</key>
+		<string>srfi/srfi-116.html</string>
 		<key>scheme list</key>
 		<string>srfi/srfi-1.html</string>
+		<key>scheme list-queue</key>
+		<string>srfi/srfi-117.html</string>
+		<key>scheme lseq</key>
+		<string>srfi/srfi-127.html</string>
 		<key>scheme mapping</key>
 		<string>srfi/srfi-146.html</string>
 		<key>scheme rlist</key>

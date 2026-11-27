@@ -103,7 +103,7 @@ Returns a new record given a list of column identifiers or column factories (i.e
 
 This procedure represents records as association lists, iterating through all _cols_ and _fields_ values. If there are more _fields_ values than _cols_ expressions, than they are skipped. If there are more _cols_ expressions than _fields_ values, `#f` is used as a default for missing _fields_ values. If a _cols_ expression is a procedure, the association entry gets created by calling the procedure with the corresponding _fields_ value. For all other _cols_ expression types, a pair is created with the _cols_ expression being the car and the _fields_ value being the cdr.
 
-**(make-alist-record/excess _?_)** <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(make-alist-record/excess _cols fields_)** <span style="float:right;text-align:rigth;">[procedure]</span>  
 
 Returns a new record given a list of column identifiers or column factories (i.e. procedures which take one argument, a column value, and they return either a representation of this column if the value is valid, or `#f` if the column value is invalid) _cols_, and a list of column values _fields_.
 
