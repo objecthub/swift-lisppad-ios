@@ -213,7 +213,11 @@ struct DocumentationDetailView: View {
             .allowsTightening(true)
             .lineLimit(2)
             .fixedSize(horizontal: false, vertical: true)
-            .frame(maxWidth: self.titleMaxWidth)
+            // The title always takes up the full width available. The navigation bar does not
+            // shrink the principal item when the title gets shorter (e.g. when going back from a
+            // long identifier to a short one); with a width depending on the title, a short title
+            // would then be shown off-center at the leading edge of the stale, wider item.
+            .frame(width: self.titleMaxWidth)
         }
       }
       if self.url != nil {
