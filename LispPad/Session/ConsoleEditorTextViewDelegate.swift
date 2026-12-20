@@ -56,7 +56,10 @@ final class ConsoleEditorTextViewDelegate: EditorTextViewDelegate {
                                 replacementText text: String) -> Bool {
     if text == "\n" {
       let indent: String
-      guard UserSettings.standard.consoleAutoIndent else {
+      // Within a multi-line string literal, symbol or block comment, indentation would
+      // become part of the literal
+      guard UserSettings.standard.consoleAutoIndent,
+            !TextFormatter.lexicalContext(before: range.location, in: textView).isMultiLine else {
         return true
       }
       indent = schemeIndent(textView.textStorage.string as NSString, range)

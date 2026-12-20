@@ -576,6 +576,18 @@ struct TextFormatter {
     return contexts
   }
 
+  /// Returns true if the Scheme code `str` ends within a string literal, a `|...|` symbol or a
+  /// `#|...|#` block comment. A console input that ends like this is not submitted if balanced
+  /// parentheses, strings, and comments are required.
+  static func endsInLiteral(_ str: String) -> Bool {
+    let ns = str as NSString
+    guard ns.length > 0 else {
+      return false
+    }
+    return self.lexicalContexts(of: ns, to: ns.length)
+      .schemeLexicalContext(before: ns.length).isMultiLine
+  }
+
   /// The lexical context of the position `index` in the Scheme code of `textView`, i.e.
   /// between the characters at `index - 1` and `index`.
   static func lexicalContext(before index: Int, in textView: UITextView) -> SchemeLexicalContext {

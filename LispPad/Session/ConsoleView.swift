@@ -282,11 +282,17 @@ struct ConsoleView: View {
                     returnAction: {
                       guard !self.state.consoleInput.isEmpty, self.ready ||
                               self.readingStatus == .accept else {
-                        return
+                        return true
+                      }
+                      // Return continues an input that ends in an open string literal,
+                      // `|...|` symbol or block comment on a new line
+                      guard !self.inputEndsInLiteral else {
+                        return false
                       }
                       self.inputBuffer = nil
                       self.inputHistoryIndex = -1
                       self.action()
+                      return true
                     },
                     customReturn: {
                       return self.settings.consoleExecOnReturn
@@ -320,7 +326,8 @@ struct ConsoleView: View {
         .padding([.top, .bottom, .trailing], Self.buttonInset)
         .contentShape(Rectangle())
         .onTapGesture {
-          guard !self.state.consoleInput.isEmpty, self.ready || self.readingStatus == .accept else {
+          guard !self.state.consoleInput.isEmpty, self.ready || self.readingStatus == .accept,
+                !self.inputEndsInLiteral else {
             return
           }
           self.inputBuffer = nil
@@ -471,7 +478,8 @@ struct ConsoleView: View {
         if !self.splitViewMode.isSideBySide || self.state.focused {
           Button(action: {
             guard !self.state.consoleInput.isEmpty,
-                  self.ready || self.readingStatus == .accept else {
+                  self.ready || self.readingStatus == .accept,
+                  !self.inputEndsInLiteral else {
               return
             }
             self.inputBuffer = nil
@@ -483,7 +491,8 @@ struct ConsoleView: View {
           .keyCommand("\r", modifiers: .command, title: "Execute command")
         }
         Button(action: {
-          guard !self.state.consoleInput.isEmpty, self.ready || self.readingStatus == .accept else {
+          guard !self.state.consoleInput.isEmpty, self.ready || self.readingStatus == .accept,
+                !self.inputEndsInLiteral else {
             return
           }
           self.inputBuffer = nil
@@ -605,6 +614,14 @@ struct ConsoleView: View {
     if abs(delta) > 0.5 {
       self.pageShift += delta
     }
+  }
+
+  /// Returns true if the input of the read-eval-print loop ends in an open string literal,
+  /// `|...|` symbol or `#|...|#` block comment and balanced parenthesis, strings, and comments
+  /// are required. Such an input is not submitted; Return continues it on a new line.
+  private var inputEndsInLiteral: Bool {
+    return self.ready && self.settings.balancedParenthesis &&
+           TextFormatter.endsInLiteral(self.state.consoleInput)
   }
 
   var body: some View {

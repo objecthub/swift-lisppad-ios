@@ -473,4 +473,19 @@ struct SchemeSyntaxHighlightingTests {
     #expect(open < 200)
     #expect(close < 200)
   }
+
+  /// Console input that ends in an open string literal, `|...|` symbol or block comment is
+  /// continued on a new line. Like LispKit, block comments do not nest.
+  @Test func consoleInputEndsInLiteral() {
+    let open = ["(display \"abc", "\"", "(f \"a\\\"b", "\"line 1\nline 2", "|foo bar", "(f |a b",
+                "#| comment", "#| a #| b", "(f 1) #|", "\"a\" \"b"]
+    let closed = ["", "(display \"abc\")", "\"a\\\"b\"", "|foo|", "#| a |#", "#| a #| b |# c",
+                  "; \"comment", "#\\\"", "(f #\\| 1", "(f #\\\" (g", "(foo", "x)"]
+    for input in open {
+      #expect(TextFormatter.endsInLiteral(input), "\(input)")
+    }
+    for input in closed {
+      #expect(!TextFormatter.endsInLiteral(input), "\(input)")
+    }
+  }
 }

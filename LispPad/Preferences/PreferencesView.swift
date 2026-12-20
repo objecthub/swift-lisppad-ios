@@ -71,7 +71,7 @@ struct PreferencesView: View {
             Text("Huge").tag(FontMap.FontSize.huge)
           }
           .defaultPickerStyle()
-          Toggle("Require balanced parenthesis", isOn: $settings.balancedParenthesis)
+          Toggle("Require balanced parenthesis, strings, and comments", isOn: $settings.balancedParenthesis)
           Toggle("Highlight matching parenthesis", isOn: $settings.consoleHighlightMatchingParen)
           Toggle("Extended keyboard", isOn: $settings.consoleExtendedKeyboard)
           Toggle("Execute on return", isOn: $settings.consoleExecOnReturn)

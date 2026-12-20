@@ -38,7 +38,7 @@ struct ConsoleEditor: UIViewRepresentable {
   @ObservedObject var keyboardObserver: KeyboardObserver
   let allowsHitTesting: Bool
   let defineAction: ((Block) -> Void)?
-  let returnAction: (() -> Void)?
+  let returnAction: (() -> Bool)?
   let customReturn: () -> Bool
   
   static let verticalInset: CGFloat = 8

@@ -39,8 +39,9 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
   /// identifier has documentation.
   let defineAction: ((Block) -> Void)?
   
-  /// Action executed when "return" is pressed on a hardware keyboard
-  let returnAction: (() -> Void)?
+  /// Action executed when "return" is pressed on a hardware keyboard. It returns false if
+  /// "return" should insert a new line instead.
+  let returnAction: (() -> Bool)?
   
   /// Returns true if the returnAction should be used
   let customReturn: () -> Bool
@@ -270,7 +271,7 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
        editorType: FileExtensions.EditorType,
        docManager: DocumentationManager,
        defineAction: ((Block) -> Void)? = nil,
-       returnAction: (() -> Void)? = nil,
+       returnAction: (() -> Bool)? = nil,
        customReturn: @escaping () -> Bool = { false }) {
     let ts = NSTextStorage()
     let td = CodeEditorTextStorageDelegate(console: console,
@@ -337,7 +338,9 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
     if let action = self.returnAction {
       self.textStorage.removeAttribute(.backgroundColor,
                                        range: NSRange(location: 0, length: self.textStorage.length))
-      action()
+      if !action() {
+        self.insertText("\n")
+      }
     }
   }
   
