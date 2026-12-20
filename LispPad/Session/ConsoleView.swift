@@ -290,9 +290,9 @@ struct ConsoleView: View {
                               self.readingStatus == .accept else {
                         return true
                       }
-                      // Return continues an input that ends in an open string literal,
-                      // `|...|` symbol or block comment on a new line
-                      guard !self.inputEndsInLiteral else {
+                      // Return continues an input with open parentheses or one that ends in
+                      // an open string literal, `|...|` symbol or block comment on a new line
+                      guard !self.inputIsIncomplete else {
                         return false
                       }
                       self.inputBuffer = nil
@@ -333,7 +333,7 @@ struct ConsoleView: View {
         .contentShape(Rectangle())
         .onTapGesture {
           guard !self.state.consoleInput.isEmpty, self.ready || self.readingStatus == .accept,
-                !self.inputEndsInLiteral else {
+                !self.inputIsIncomplete else {
             return
           }
           self.inputBuffer = nil
@@ -485,7 +485,7 @@ struct ConsoleView: View {
           Button(action: {
             guard !self.state.consoleInput.isEmpty,
                   self.ready || self.readingStatus == .accept,
-                  !self.inputEndsInLiteral else {
+                  !self.inputIsIncomplete else {
               return
             }
             self.inputBuffer = nil
@@ -498,7 +498,7 @@ struct ConsoleView: View {
         }
         Button(action: {
           guard !self.state.consoleInput.isEmpty, self.ready || self.readingStatus == .accept,
-                !self.inputEndsInLiteral else {
+                !self.inputIsIncomplete else {
             return
           }
           self.inputBuffer = nil
@@ -622,12 +622,14 @@ struct ConsoleView: View {
     }
   }
 
-  /// Returns true if the input of the read-eval-print loop ends in an open string literal,
-  /// `|...|` symbol or `#|...|#` block comment and balanced parenthesis, strings, and comments
-  /// are required. Such an input is not submitted; Return continues it on a new line.
-  private var inputEndsInLiteral: Bool {
+  /// Returns true if the input of the read-eval-print loop is incomplete, i.e. it has open
+  /// parentheses or ends in an open string literal, `|...|` symbol or `#|...|#` block comment,
+  /// and balanced parenthesis, strings, and comments are required. Such an input is not
+  /// submitted; Return continues it on a new line. This is only computed when the input is
+  /// about to be submitted.
+  private var inputIsIncomplete: Bool {
     return self.ready && self.settings.balancedParenthesis &&
-           TextFormatter.endsInLiteral(self.state.consoleInput)
+           TextFormatter.isIncomplete(self.state.consoleInput)
   }
 
   var body: some View {

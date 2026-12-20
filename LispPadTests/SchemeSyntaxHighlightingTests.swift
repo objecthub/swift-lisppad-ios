@@ -475,18 +475,22 @@ struct SchemeSyntaxHighlightingTests {
     #expect(close < 200)
   }
 
-  /// Console input that ends in an open string literal, `|...|` symbol or block comment is
-  /// continued on a new line. Like LispKit, block comments do not nest.
-  @Test func consoleInputEndsInLiteral() {
-    let open = ["(display \"abc", "\"", "(f \"a\\\"b", "\"line 1\nline 2", "|foo bar", "(f |a b",
-                "#| comment", "#| a #| b", "(f 1) #|", "\"a\" \"b"]
-    let closed = ["", "(display \"abc\")", "\"a\\\"b\"", "|foo|", "#| a |#", "#| a #| b |# c",
-                  "; \"comment", "#\\\"", "(f #\\| 1", "(f #\\\" (g", "(foo", "x)"]
-    for input in open {
-      #expect(TextFormatter.endsInLiteral(input), "\(input)")
+  /// Console input with open parentheses, or that ends in an open string literal, `|...|`
+  /// symbol or block comment, is continued on a new line. Like LispKit, block comments do not
+  /// nest. Parentheses in literals and comments do not count.
+  @Test func consoleInputIsIncomplete() {
+    let incomplete = ["(display \"abc", "\"", "(f \"a\\\"b", "\"line 1\nline 2", "|foo bar",
+                      "(f |a b", "#| comment", "#| a #| b", "(f 1) #|", "\"a\" \"b", "(define x",
+                      "(foo", "(f #\\| 1", "(f #\\\" (g", "#(1 2", "(a (b) \"c\"", "(f \")\"",
+                      "(f #\\) 1", "(f ; )\n", "(f |)|", "(f #| ) |#", "(f)\n(g"]
+    let complete = ["", "(display \"abc\")", "\"a\\\"b\"", "|foo|", "#| a |#", "#| a #| b |# c",
+                    "; \"comment", "#\\\"", "#\\(", "(f #\\( 1)", "(f \"(\") ; (", "|(|",
+                    "#| ( |#", "(car '(1 2))", "x", "x)", "(a)) (", "(f)\n(g)"]
+    for input in incomplete {
+      #expect(TextFormatter.isIncomplete(input), "\(input)")
     }
-    for input in closed {
-      #expect(!TextFormatter.endsInLiteral(input), "\(input)")
+    for input in complete {
+      #expect(!TextFormatter.isIncomplete(input), "\(input)")
     }
   }
 

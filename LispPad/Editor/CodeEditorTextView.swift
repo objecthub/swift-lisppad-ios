@@ -338,7 +338,10 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
     if let action = self.returnAction {
       self.textStorage.removeAttribute(.backgroundColor,
                                        range: NSRange(location: 0, length: self.textStorage.length))
-      if !action() {
+      // Insert a new line like a typed Return; the delegate may indent the new line
+      if !action(),
+         self.delegate?.textView?(self, shouldChangeTextIn: self.selectedRange,
+                                  replacementText: "\n") ?? true {
         self.insertText("\n")
       }
     }

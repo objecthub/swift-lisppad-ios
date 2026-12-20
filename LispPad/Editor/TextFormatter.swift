@@ -576,16 +576,44 @@ struct TextFormatter {
     return contexts
   }
 
-  /// Returns true if the Scheme code `str` ends within a string literal, a `|...|` symbol or a
-  /// `#|...|#` block comment. A console input that ends like this is not submitted if balanced
-  /// parentheses, strings, and comments are required.
-  static func endsInLiteral(_ str: String) -> Bool {
+  /// Returns true if the Scheme code `str` is incomplete: it ends within a string literal, a
+  /// `|...|` symbol or a `#|...|#` block comment, or it has opening parentheses that are not
+  /// closed yet. Parentheses in literals, comments and character literals such as `#\(` do not
+  /// count. Code with a closing parenthesis that has no opening one is not incomplete: LispKit
+  /// rejects it no matter what follows. A console input that is incomplete is not submitted if
+  /// balanced parentheses, strings, and comments are required.
+  static func isIncomplete(_ str: String) -> Bool {
     let ns = str as NSString
     guard ns.length > 0 else {
       return false
     }
-    return self.lexicalContexts(of: ns, to: ns.length)
-      .schemeLexicalContext(before: ns.length).isMultiLine
+    let contexts = self.lexicalContexts(of: ns, to: ns.length)
+    if contexts.schemeLexicalContext(before: ns.length).isMultiLine {
+      return true
+    }
+    // Count the parentheses of plain code, which has no lexical context attribute
+    var open = 0
+    contexts.enumerateAttribute(.schemeLexicalContext,
+                                in: NSRange(location: 0, length: ns.length)) { value, range, stop in
+      guard value == nil else {
+        return
+      }
+      for i in range.location..<(range.location + range.length) {
+        switch ns.character(at: i) {
+          case LPAREN:
+            open += 1
+          case RPAREN:
+            open -= 1
+            if open < 0 {
+              stop.pointee = true
+              return
+            }
+          default:
+            break
+        }
+      }
+    }
+    return open > 0
   }
 
   /// The lexical context of the position `index` in the Scheme code of `textView`, i.e.
