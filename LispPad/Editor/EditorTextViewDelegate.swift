@@ -396,10 +396,12 @@ class EditorTextViewDelegate: NSObject, UITextViewDelegate {
                  at iloc: Int) {
     if self.highlightMatchingParen {
       let str = textView.text as NSString
+      let contexts = self.lispSyntax ? TextFormatter.lexicalContexts(of: textView) : nil
       let loc = back ?
-          TextFormatter.find(ch, matching: this, from: iloc, to: 0, in: str, smart: self.lispSyntax)
+          TextFormatter.find(ch, matching: this, from: iloc, to: 0, in: str, smart: self.lispSyntax,
+                             contexts: contexts)
         : TextFormatter.find(ch, matching: this, from: iloc, to: str.length, in: str,
-                             smart: self.lispSyntax)
+                             smart: self.lispSyntax, contexts: contexts)
       if loc >= 0 {
         let storage = textView.textStorage
         storage.removeAttribute(.backgroundColor,

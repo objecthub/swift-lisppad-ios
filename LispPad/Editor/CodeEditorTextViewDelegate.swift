@@ -50,7 +50,10 @@ final class CodeEditorTextViewDelegate: EditorTextViewDelegate {
       let indent: String
       switch self.fileManager.editorDocumentInfo.editorType {
         case .scheme:
-          guard UserSettings.standard.schemeAutoIndent else {
+          // Within a multi-line string literal, symbol or block comment, indentation would
+          // become part of the literal
+          guard UserSettings.standard.schemeAutoIndent,
+                !TextFormatter.lexicalContext(before: range.location, in: textView).isMultiLine else {
             return true
           }
           indent = self.schemeIndent(textView.textStorage.string as NSString, range)

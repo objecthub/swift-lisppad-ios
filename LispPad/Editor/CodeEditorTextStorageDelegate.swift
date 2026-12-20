@@ -48,18 +48,183 @@ final class CodeEditorTextStorageDelegate: NSObject, NSTextStorageDelegate {
                         : UserSettings.standard.schemeHighlightSyntax
   }
   
-  private func highlightSchemeSyntax(_ textStorage: NSTextStorage,
-                                     _ str: NSString,
-                                     _ range: NSRange) {
+  /// Does the text storage record the lexical context of Scheme code in the
+  /// `schemeLexicalContext` attribute? Parenthesis matching relies on it if this is `true`.
+  var tracksLexicalContext: Bool {
+    return self.editorType == .scheme && self.schemeHighlightSyntax
+  }
+
+  /// Number of characters beyond the edited lines that are highlighted right away if an edit
+  /// changes the lexical context of the code that follows, e.g. when it opens a string
+  /// literal. The rest is highlighted in the background.
+  var synchronousHighlightingLimit = 8_192
+
+  /// Number of characters highlighted in one go in the background.
+  var deferredHighlightingLimit = 32_768
+
+  /// The location of the line from which on Scheme code still needs to be highlighted, and the
+  /// text storage. Everything before this location is highlighted.
+  private var pendingSchemeHighlighting: (location: Int, textStorage: NSTextStorage)? = nil
+
+  /// Is highlighting in the background scheduled?
+  private var deferredHighlightingScheduled = false
+
+  /// Number of characters highlighted after edits (for tests).
+  private(set) var incrementallyHighlightedCharacters = 0
+
+  /// Is the text storage being highlighted in the background or as a whole? This only changes
+  /// attributes, which does not require highlighting again.
+  private var highlightingInBackground = false
+
+  private func schemeHighlighter() -> SchemeSyntaxHighlighter {
     let settings = UserSettings.standard
-    let highlighter = SchemeSyntaxHighlighter(
+    return SchemeSyntaxHighlighter(
       palette: SchemeSyntaxPalette(text: settings.textColor,
                                    parens: settings.parensColor,
                                    literals: settings.literalsColor,
                                    comments: settings.commentsColor,
                                    docuIdent: settings.docuIdentColor),
       isDocumented: self.markupIdent ? self.docManager.documentationAvailable : nil)
-    highlighter.highlight(textStorage, str, range)
+  }
+
+  /// Highlights the Scheme code of `textStorage` after an edit of the characters in
+  /// `editedRange`, which changed the length of the text by `delta`. Highlights the edited lines
+  /// and then, if the lexical context at their end changed (e.g. because the edit opened or
+  /// closed a multi-line string literal), the following lines until the lexical context is the
+  /// same as before the edit.
+  private func highlightSchemeSyntax(_ textStorage: NSTextStorage,
+                                     _ str: NSString,
+                                     editedRange: NSRange,
+                                     changeInLength delta: Int) {
+    var start = str.lineRange(for: NSRange(location: editedRange.location, length: 0)).location
+    if let pending = self.pendingSchemeHighlighting {
+      // Move the location of the pending highlighting along with the edit
+      var location = pending.location
+      if editedRange.location + editedRange.length - delta <= location {
+        location += delta
+      } else if editedRange.location < location {
+        location = editedRange.location
+      }
+      location = str.lineRange(for: NSRange(location: min(location, str.length),
+                                            length: 0)).location
+      if location <= start {
+        // The edit is in the part that still needs to be highlighted
+        start = location
+        self.pendingSchemeHighlighting = nil
+      } else {
+        self.pendingSchemeHighlighting = (location, textStorage)
+      }
+    }
+    let editedLinesEnd = str.lineRange(for: editedRange).upperBound
+    self.highlightSchemeSyntax(textStorage, str,
+                               with: self.schemeHighlighter(),
+                               from: start,
+                               through: editedLinesEnd,
+                               unchangedFrom: editedRange.location + editedRange.length,
+                               limit: editedLinesEnd + self.synchronousHighlightingLimit)
+  }
+
+  /// Highlights the Scheme code of `textStorage` from the line starting at `start` at least up
+  /// to `minEnd`, and then until the lexical context at a line end that was not changed by an
+  /// edit, i.e. a line end at or beyond `unchangedFrom`, is the same as before. Stops at the
+  /// first line end beyond `limit`, and highlights the rest in the background. Returns the
+  /// location up to which it highlighted the code.
+  @discardableResult
+  private func highlightSchemeSyntax(_ textStorage: NSTextStorage,
+                                     _ str: NSString,
+                                     with highlighter: SchemeSyntaxHighlighter,
+                                     from start: Int,
+                                     through minEnd: Int,
+                                     unchangedFrom: Int,
+                                     limit: Int) -> Int {
+    let length = str.length
+    var location = start
+    var context = textStorage.schemeLexicalContext(before: location)
+    var end = max(minEnd, location)
+    var chunk = 1024
+    while location < length {
+      if end <= location {
+        // Highlight the following lines in chunks of growing size
+        end = str.lineRange(for: NSRange(location: min(location + chunk, length - 1),
+                                         length: 0)).upperBound
+        chunk *= 2
+      }
+      end = min(end, length)
+      // The lexical context before the edit at the end of the chunk
+      let check = end < length && end > unchangedFrom
+      let previous = check ? textStorage.schemeLexicalContext(before: end) : .code
+      context = highlighter.highlight(textStorage, str,
+                                      NSRange(location: location, length: end - location),
+                                      in: context)
+      self.incrementallyHighlightedCharacters += end - location
+      location = end
+      if check && context == previous {
+        // The code that follows is highlighted already
+        if let pending = self.pendingSchemeHighlighting, pending.location <= location {
+          self.pendingSchemeHighlighting = nil
+        }
+        return location
+      } else if location >= limit && location < length {
+        self.pendingSchemeHighlighting = (location, textStorage)
+        self.scheduleDeferredHighlighting()
+        return location
+      }
+    }
+    self.pendingSchemeHighlighting = nil
+    return location
+  }
+
+  /// Highlights the rest of the Scheme code in the background, i.e. after the current event.
+  private func scheduleDeferredHighlighting() {
+    guard !self.deferredHighlightingScheduled else {
+      return
+    }
+    self.deferredHighlightingScheduled = true
+    DispatchQueue.main.async { [weak self] in
+      guard let self else {
+        return
+      }
+      self.deferredHighlightingScheduled = false
+      self.highlightPendingSchemeSyntax(limit: self.deferredHighlightingLimit)
+    }
+  }
+
+  /// Highlights Scheme code that still needs to be highlighted after an edit, i.e. code that
+  /// the edit pushed into or out of a multi-line string literal, symbol or block comment, up
+  /// to `limit` characters (and then schedules the rest).
+  private func highlightPendingSchemeSyntax(limit: Int) {
+    guard let pending = self.pendingSchemeHighlighting,
+          self.tracksLexicalContext,
+          !self.highlightingInBackground else {
+      return
+    }
+    let textStorage = pending.textStorage
+    let str = textStorage.string as NSString
+    guard pending.location < str.length else {
+      self.pendingSchemeHighlighting = nil
+      return
+    }
+    self.highlightingInBackground = true
+    textStorage.beginEditing()
+    let end = self.highlightSchemeSyntax(textStorage, str,
+                                         with: self.schemeHighlighter(),
+                                         from: pending.location,
+                                         through: pending.location,
+                                         unchangedFrom: 0,
+                                         limit: limit < Int.max - pending.location
+                                                  ? pending.location + limit
+                                                  : Int.max)
+    textStorage.endEditing()
+    self.highlightingInBackground = false
+    // Edits of text whose attributes are not fixed are much slower
+    textStorage.ensureAttributesAreFixed(in: NSRange(location: pending.location,
+                                                     length: end - pending.location))
+  }
+
+  /// Highlights the Scheme code that still needs to be highlighted after an edit right away,
+  /// such that the lexical context that the text storage records is complete and up-to-date.
+  func completeLexicalContext() {
+    self.highlightPendingSchemeSyntax(limit: Int.max)
   }
   
   private func codeBlockOpen(_ str: NSString, _ end: Int) -> Bool {
@@ -419,13 +584,28 @@ final class CodeEditorTextStorageDelegate: NSObject, NSTextStorageDelegate {
   }
   
   func highlight(_ textStorage: NSTextStorage) {
+    // Change all attributes in one go, without highlighting edited lines in between
+    let inBackground = self.highlightingInBackground
+    self.highlightingInBackground = true
+    textStorage.beginEditing()
+    self.highlightAll(textStorage)
+    textStorage.endEditing()
+    self.highlightingInBackground = inBackground
+    // The text storage fixes attributes lazily after an edit; fix them right away, since edits
+    // of text whose attributes are not fixed are much slower
+    textStorage.ensureAttributesAreFixed(in: NSRange(location: 0, length: textStorage.length))
+  }
+
+  private func highlightAll(_ textStorage: NSTextStorage) {
     let str = textStorage.string as NSString
     let range = NSRange(location: 0, length: textStorage.length)
     textStorage.removeAttribute(.foregroundColor, range: range)
+    textStorage.removeAttribute(.schemeLexicalContext, range: range)
+    self.pendingSchemeHighlighting = nil
     switch self.editorType {
       case .scheme:
         if self.schemeHighlightSyntax {
-          self.highlightSchemeSyntax(textStorage, str, range)
+          self.schemeHighlighter().highlight(textStorage, str, range)
           return
         }
       case .markdown:
@@ -452,8 +632,17 @@ final class CodeEditorTextStorageDelegate: NSObject, NSTextStorageDelegate {
                          didProcessEditing editedMask: NSTextStorage.EditActions,
                          range editRange: NSRange,
                          changeInLength delta: Int) {
-    // Find the range for which to redo the syntax highlighting
+    // Highlighting in the background only changes attributes
+    guard !self.highlightingInBackground else {
+      return
+    }
     let str = textStorage.string as NSString
+    if self.tracksLexicalContext {
+      self.highlightSchemeSyntax(textStorage, str, editedRange: editRange, changeInLength: delta)
+      return
+    }
+    self.pendingSchemeHighlighting = nil
+    // Find the range for which to redo the syntax highlighting
     let range: NSRange
     if self.editorType == .scheme {
       range = str.lineRange(for: editRange)
@@ -465,9 +654,7 @@ final class CodeEditorTextStorageDelegate: NSObject, NSTextStorageDelegate {
     // Add syntax highlighting
     switch self.editorType {
       case .scheme:
-        if self.schemeHighlightSyntax {
-          self.highlightSchemeSyntax(textStorage, str, range)
-        }
+        break
       case .markdown:
         if UserSettings.standard.markdownHighlightSyntax {
           self.highlightMarkdownSyntax(textStorage, str, range)

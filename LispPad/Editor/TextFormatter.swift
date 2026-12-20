@@ -80,6 +80,9 @@ struct TextFormatter {
     let len = selectedRange.location + selectedRange.length
     var openParens = ContiguousArray<(Int, Bool)>()
     var index = 0
+    // The lexical context at the end of the line parsed last. Lines that start within a
+    // multi-line string literal, symbol or block comment are not re-indented.
+    var continuation = SchemeLexicalContext.code
     func skipSpaces() {
       while index < len {
         let ch = str.character(at: index)
@@ -127,29 +130,69 @@ struct TextFormatter {
       }
       return str.substring(with: NSRange(location: start, length: index - start))
     }
+    // Skips the rest of the string literal, symbol or block comment `continuation`. Returns
+    // `false` if it continues on the next line.
+    func skipMultiLineToken() -> Bool {
+      while index < len {
+        let ch = str.character(at: index)
+        switch ch {
+          case NEWLINE:
+            return false
+          case BACKSLASH where continuation != .blockComment:
+            // An escaped line end continues the literal on the next line
+            index += index + 1 < len && str.character(at: index + 1) != NEWLINE ? 2 : 1
+          case DQUOTE where continuation == .string,
+               BAR where continuation == .symbol:
+            index += 1
+            continuation = .code
+            return true
+          case BAR where continuation == .blockComment:
+            index += 1
+            if index < len && str.character(at: index) == HASH {
+              index += 1
+              continuation = .code
+              return true
+            }
+          default:
+            index += 1
+        }
+      }
+      return false
+    }
     func parseLine(indent: Int) {
       let start = index
       loop: while index < len {
+        if continuation.isMultiLine && !skipMultiLineToken() {
+          if index < len {
+            index += 1
+          }
+          return
+        }
+        guard index < len else {
+          return
+        }
         let ch = str.character(at: index)
         switch ch {
           case SEMI:
             skipSpaces()
           case DQUOTE:
             index += 1
-            while index < len {
+            continuation = .string
+          case BAR:
+            index += 1
+            continuation = .symbol
+          case HASH:
+            index += 1
+            if index < len {
               switch str.character(at: index) {
-                case DQUOTE:
+                case BAR:
                   index += 1
-                  continue loop
-                case NEWLINE:
-                  continue loop
+                  continuation = .blockComment
                 case BACKSLASH:
-                  index += 1
-                  if index < len {
-                    index += 1
-                  }
+                  // Character literal
+                  index = min(index + 2, len)
                 default:
-                  index += 1
+                  break
               }
             }
           case LPAREN:
@@ -193,6 +236,17 @@ struct TextFormatter {
       // Manage replacement range
       if selectedRange.contains(index) && replacementFrom < 0 {
         replacementFrom = index
+      }
+      // Keep lines that start within a string literal, symbol or block comment as they are
+      if continuation.isMultiLine {
+        let lineStart = index
+        parseLine(indent: 0)
+        if replacementFrom >= 0 {
+          replacementStr.append(
+            str.substring(with: NSRange(location: lineStart, length: index - lineStart)))
+        }
+        line += 1
+        continue
       }
       var actualIndent = 0
       // Determine current indentation
@@ -417,7 +471,8 @@ struct TextFormatter {
                                    from: range.location,
                                    to: 0,
                                    in: str,
-                                   smart: smart)
+                                   smart: smart,
+                                   requireCode: false)
     guard start >= 0 else {
       return nil
     }
@@ -426,7 +481,8 @@ struct TextFormatter {
                                  from: range.location - 1,
                                  to: str.length,
                                  in: str,
-                                 smart: smart)
+                                 smart: smart,
+                                 requireCode: false)
     guard end >= 0 else {
       return nil
     }
@@ -470,21 +526,83 @@ struct TextFormatter {
                      : NSRange(location: at, length: 0)
   }
 
-  /// Find matching parenthesis between the indices `from` and `to`. If `from` is less than `to`,
-  /// then search forward, if `to` is less than `from`, search backward.
+  /// Find the character `ch` matching the character `with` at index `from` between the indices
+  /// `from` and `to`. If `from` is less than `to`, then search forward, if `to` is less than
+  /// `from`, search backward. Returns -1 if there is no matching character. If `smart` is set,
+  /// only code is considered, i.e. string literals, symbols, comments and character literals
+  /// are skipped; `contexts` is the text with the lexical context that the syntax highlighter
+  /// recorded, if it is up-to-date. If `requireCode` is set, the character at `from` needs to
+  /// be code as well.
   static func find(_ ch: UniChar,
                    matching with: UniChar,
                    from: Int,
                    to: Int,
                    in str: NSString,
-                   smart: Bool) -> Int {
-    if smart {
-      return self.smartFind(ch, matching: with, from: from, to: to, in: str)
-    } else {
+                   smart: Bool,
+                   contexts: NSAttributedString? = nil,
+                   requireCode: Bool = true) -> Int {
+    guard smart else {
       return self.simpleFind(ch, matching: with, from: from, to: to, in: str)
     }
+    if let contexts {
+      return self.smartFind(ch, matching: with, from: from, to: to, in: str,
+                            contexts: contexts, offset: 0, requireCode: requireCode)
+    }
+    // Determine the lexical context of the relevant part of the text
+    let end = min(max(from + 1, to), str.length)
+    guard end > 0 else {
+      return -1
+    }
+    return self.smartFind(ch, matching: with, from: from, to: to, in: str,
+                          contexts: self.lexicalContexts(of: str, to: end),
+                          offset: 0, requireCode: requireCode)
   }
-  
+
+  /// A highlighter that is only used to determine the lexical context of Scheme code.
+  private static let lexer = SchemeSyntaxHighlighter(
+    palette: SchemeSyntaxPalette(text: .label,
+                                 parens: .label,
+                                 literals: .label,
+                                 comments: .label,
+                                 docuIdent: .label),
+    isDocumented: nil)
+
+  /// Returns the first `end` characters of `str` with their lexical context.
+  private static func lexicalContexts(of str: NSString, to end: Int) -> NSAttributedString {
+    let contexts = NSMutableAttributedString(
+      string: str.substring(with: NSRange(location: 0, length: end)))
+    Self.lexer.highlight(contexts, contexts.string as NSString,
+                         NSRange(location: 0, length: contexts.length))
+    return contexts
+  }
+
+  /// The lexical context of the position `index` in the Scheme code of `textView`, i.e.
+  /// between the characters at `index - 1` and `index`.
+  static func lexicalContext(before index: Int, in textView: UITextView) -> SchemeLexicalContext {
+    let textStorage = textView.textStorage
+    guard index > 0 && index <= textStorage.length else {
+      return .code
+    }
+    if let delegate = (textView as? CodeEditorTextView)?.textStorageDelegate,
+       delegate.tracksLexicalContext {
+      delegate.completeLexicalContext()
+      return textStorage.schemeLexicalContext(before: index)
+    }
+    return self.lexicalContexts(of: textStorage.string as NSString, to: index)
+      .schemeLexicalContext(before: index)
+  }
+
+  /// The text of `textView` with the lexical context of its Scheme code, if the syntax
+  /// highlighter records it.
+  static func lexicalContexts(of textView: UITextView) -> NSAttributedString? {
+    guard let delegate = (textView as? CodeEditorTextView)?.textStorageDelegate,
+          delegate.tracksLexicalContext else {
+      return nil
+    }
+    delegate.completeLexicalContext()
+    return textView.textStorage
+  }
+
   /// Find matching parenthesis between the indices `from` and `to`. If `from` < `to`,
   /// then search forward, if `to` < `from`, search backward.
   static private func simpleFind(_ ch: UniChar,
@@ -522,193 +640,78 @@ struct TextFormatter {
     }
     return -1
   }
-  
-  private enum CharacterContext: Equatable, CustomStringConvertible {
-    case code
-    case stringLiteral
-    case comment
-    
-    var description: String {
-      switch self {
-        case .code:
-          return "code"
-        case .stringLiteral:
-          return "string"
-        case .comment:
-          return "comment"
-      }
-    }
-  }
-  
-  static private func endOfCode(in str: NSString,
-                                starting index: Int,
-                                min to: Int) -> (Int, CharacterContext) {
-    // Find start of line in which character at index `from` is located
-    var fromLineStart = index - 1
-    while fromLineStart >= to && str.character(at: fromLineStart) != NEWLINE {
-      fromLineStart -= 1
-    }
-    fromLineStart += 1
-    // Detect whether character at index `from` is in a comment or string literal
-    var context = CharacterContext.code
-    var i = fromLineStart
-    var backslash = false
-    while i < index {
-      switch str.character(at: i) {
-        case DQUOTE:
-          if !backslash {
-            if context == .code {
-              context = .stringLiteral
-            } else if context == .stringLiteral {
-              context = .code
-            }
-          }
-          backslash = false
-        case SEMI:
-          if context == .code && !backslash {
-            return (i - 1, .code)
-          }
-          backslash = false
-        case BACKSLASH:
-          backslash = context != .comment && !backslash
-        default:
-          backslash = false
-      }
-      i += 1
-    }
-    return (index - 1, context)
-  }
-  
+
   /// Find matching parenthesis between the indices `from` and `to`. If `from` < `to`,
-  /// then search forward, if `to` < `from`, search backward. This function factors in
-  /// Lisp syntax and thus should only be used for Lisp documents.
+  /// then search forward, if `to` < `from`, search backward. This function only considers
+  /// characters that are code according to the lexical context recorded in `contexts`, whose
+  /// first character corresponds to the character at index `offset` in `str`; it covers at
+  /// least the characters between `from` and `to`.
   static private func smartFind(_ ch: UniChar,
                                 matching with: UniChar,
                                 from: Int,
                                 to: Int,
-                                in str: NSString) -> Int {
-    // Find start of line in which character at index `from` is located
-    var fromLineStart = from - 1
-    let bound = to < from ? to : 0
-    while fromLineStart >= bound && str.character(at: fromLineStart) != NEWLINE {
-      fromLineStart -= 1
-    }
-    fromLineStart += 1
-    // Detect whether character at index `from` is in a comment or string literal
-    var context = CharacterContext.code
-    var i = fromLineStart
-    var backslash = false
-    while i < from {
-      switch str.character(at: i) {
-        case DQUOTE:
-          if !backslash {
-            if context == .code {
-              context = .stringLiteral
-            } else if context == .stringLiteral {
-              context = .code
-            }
-          }
-          backslash = false
-        case SEMI:
-          if context == .code && !backslash {
-            context = .comment
-          }
-          backslash = false
-        case BACKSLASH:
-          backslash = context != .comment && !backslash
-        default:
-          backslash = false
-      }
-      i += 1
-    }
-    // Ignore, if the character at index `from` is not in a code location
-    if context != .code {
+                                in str: NSString,
+                                contexts: NSAttributedString,
+                                offset: Int,
+                                requireCode: Bool) -> Int {
+    // Ignore, if the character at index `from` is not code
+    if requireCode && from < offset + contexts.length && from >= offset &&
+       contexts.schemeLexicalContext(at: from - offset) != .code {
       return -1
     }
-    // Find matching character
+    // Find matching character, skipping runs of characters that are not code
     var open = 0
+    var run = NSRange(location: 0, length: 0)
     if to < from {
-      var i = from - 1
-      while i >= to {
-        switch str.character(at: i) {
-          case NEWLINE:
-            (i, context) = self.endOfCode(in: str, starting: i, min: to)
-          case DQUOTE:
-            if context == .code {
-              context = .stringLiteral
-            } else if context == .stringLiteral {
-              context = .code
-            }
-            i -= 1
-          case with:
-            if context == .code {
+      var i = min(from, offset + contexts.length) - 1
+      let lower = max(to, offset)
+      while i >= lower {
+        let context = contexts.schemeLexicalContext(at: i - offset, effectiveRange: &run)
+        let runStart = max(run.location + offset, lower)
+        if context == .code {
+          while i >= runStart {
+            let c = str.character(at: i)
+            if c == with {
               open += 1
-            }
-            i -= 1
-          case ch:
-            if context == .code {
+            } else if c == ch {
               if open == 0 {
                 return i
               }
               open -= 1
             }
             i -= 1
-          default:
-            i -= 1
+          }
+        } else {
+          i = runStart - 1
         }
       }
     } else if to > from {
-      var i = from + 1
-      backslash = false
-      while i < to {
-        switch str.character(at: i) {
-          case NEWLINE:
-            context = .code
-            backslash = false
-            i += 1
-          case DQUOTE:
-            if !backslash {
-              if context == .code {
-                context = .stringLiteral
-              } else if context == .stringLiteral {
-                context = .code
-              }
-            }
-            backslash = false
-            i += 1
-          case SEMI:
-            if context == .code && !backslash {
-              context = .comment
-            }
-            backslash = false
-            i += 1
-          case BACKSLASH:
-            backslash = context != .comment && !backslash
-            i += 1
-          case with:
-            if context == .code {
+      var i = max(from + 1, offset)
+      let upper = min(to, offset + contexts.length)
+      while i < upper {
+        let context = contexts.schemeLexicalContext(at: i - offset, effectiveRange: &run)
+        let runEnd = min(run.location + run.length + offset, upper)
+        if context == .code {
+          while i < runEnd {
+            let c = str.character(at: i)
+            if c == with {
               open += 1
-            }
-            backslash = false
-            i += 1
-          case ch:
-            if context == .code {
+            } else if c == ch {
               if open == 0 {
                 return i
               }
               open -= 1
             }
-            backslash = false
             i += 1
-          default:
-            backslash = false
-            i += 1
+          }
+        } else {
+          i = runEnd
         }
       }
     }
     return -1
   }
-  
+
   static func curLineRange(_ str: NSString, _ selectedRange: NSRange) -> NSRange {
     var start = selectedRange.location
     var end = start + selectedRange.length
