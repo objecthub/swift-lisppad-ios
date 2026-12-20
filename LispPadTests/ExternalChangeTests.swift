@@ -12,11 +12,19 @@ import UIKit
 @MainActor
 struct ExternalChangeTests {
 
+  /// Returns a document for the file at `url`, set up like `FileManager` does for a file
+  /// that is not "Untitled". Only such documents look out for changes on disk.
+  static func document(for url: URL) -> TextDocument {
+    let document = TextDocument(fileURL: url)
+    document.recomputeInfo(for: url, new: false)
+    return document
+  }
+
   /// Opens a document for a new temporary file ("(display 1)\n"), steps aside as file
   /// presenter like the app does in the background, and returns both.
   static func openedDocument() async throws -> (document: TextDocument, url: URL) {
     let url = try TextDocumentPresenterTests.temporaryFile()
-    let document = TextDocument(fileURL: url)
+    let document = Self.document(for: url)
     #expect(await TextDocumentPresenterTests.open(document))
     document.suspendFilePresenter()
     return (document, url)
@@ -148,7 +156,7 @@ struct ExternalChangeTests {
 
   @Test func changesWhileInTheForegroundAreTakenOver() async throws {
     let url = try TextDocumentPresenterTests.temporaryFile()
-    let document = TextDocument(fileURL: url)
+    let document = Self.document(for: url)
     #expect(await TextDocumentPresenterTests.open(document))
     await Self.writeExternally("(display 8)\n", to: url)
     let taken = try await SchemePreviewSettingsTests.eventually {

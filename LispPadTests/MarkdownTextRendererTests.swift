@@ -82,9 +82,13 @@ private func request(_ markdown: String?,
                              fonts: DocumentationFonts(text: 15, code: 13, library: 14))
 }
 
+/// Waits until `condition` holds and returns false if it does not within 10 s. Tests check
+/// the result with `#require`, so a timeout ends the test instead of letting it index into
+/// texts that never arrived. The deadline is generous because other tests running in
+/// parallel may hold up the main actor; a wait that succeeds returns right away anyway.
 @MainActor
 private func waitUntil(_ condition: () -> Bool) async -> Bool {
-  let deadline = ContinuousClock.now + .seconds(3)
+  let deadline = ContinuousClock.now + .seconds(10)
   while !condition() {
     if ContinuousClock.now > deadline {
       return false
@@ -105,10 +109,10 @@ struct MarkdownTextRendererTests {
     recorder.prepareDelay = 0.2
     let renderer = recorder.renderer()
     renderer.update(request("# Title"))
-    #expect(await waitUntil { recorder.texts.count == 1 })
+    try #require(await waitUntil { recorder.texts.count == 1 })
     #expect(recorder.texts[0].hasPrefix("quick"))
     #expect(!recorder.prepareFinished)
-    #expect(await waitUntil { recorder.texts.count == 2 })
+    try #require(await waitUntil { recorder.texts.count == 2 })
     #expect(recorder.texts[1].hasPrefix("full"))
     #expect(recorder.prepareFinished)
   }
@@ -119,7 +123,7 @@ struct MarkdownTextRendererTests {
     recorder.rendered = false
     let renderer = recorder.renderer()
     renderer.update(request("# Title\n\nSome text with a local ![image](images/a.png)."))
-    #expect(await waitUntil { recorder.prepareFinished })
+    try #require(await waitUntil { recorder.prepareFinished })
     try await Task.sleep(for: .milliseconds(50))
     #expect(recorder.texts.count == 1)
     #expect(recorder.fullCalls == 0)
@@ -131,7 +135,7 @@ struct MarkdownTextRendererTests {
     recorder.rendered = false
     let renderer = recorder.renderer()
     renderer.update(request("Text ![image](https://example.com/a.png)."))
-    #expect(await waitUntil { recorder.texts.count == 2 })
+    try #require(await waitUntil { recorder.texts.count == 2 })
     #expect(recorder.fullCalls == 1)
   }
 
@@ -141,12 +145,12 @@ struct MarkdownTextRendererTests {
     let renderer = recorder.renderer()
     renderer.update(request("# Title"))
     renderer.update(request("# Title"))
-    #expect(await waitUntil { recorder.prepareFinished })
+    try #require(await waitUntil { recorder.prepareFinished })
     #expect(recorder.quickCalls == 1)
     renderer.update(request("# Title", colorScheme: .dark))
-    #expect(await waitUntil { recorder.quickCalls == 2 })
+    try #require(await waitUntil { recorder.quickCalls == 2 })
     renderer.update(request("# Other"))
-    #expect(await waitUntil { recorder.quickCalls == 3 })
+    try #require(await waitUntil { recorder.quickCalls == 3 })
   }
 
   @Test("The result of a superseded request is never shown")
@@ -157,7 +161,7 @@ struct MarkdownTextRendererTests {
     let renderer = recorder.renderer()
     renderer.update(request("# First document"))
     renderer.update(request("# Second document"))
-    #expect(await waitUntil { recorder.prepareFinished })
+    try #require(await waitUntil { recorder.prepareFinished })
     try await Task.sleep(for: .milliseconds(300))
     #expect(recorder.quickCalls == 2)
     #expect(recorder.texts == ["quick #2"])
@@ -173,7 +177,7 @@ struct MarkdownTextRendererTests {
     try await Task.sleep(for: .milliseconds(250))
     #expect(recorder.texts.isEmpty)
     renderer.update(request("# Title"))
-    #expect(await waitUntil { recorder.texts.count == 1 })
+    try #require(await waitUntil { recorder.texts.count == 1 })
   }
 
   @Test("A view that is created again gets the final text at once")
@@ -183,11 +187,11 @@ struct MarkdownTextRendererTests {
     first.rendered = true
     let renderer = first.renderer(cache: cache)
     renderer.update(request("# Title"))
-    #expect(await waitUntil { first.texts.count == 2 })
+    try #require(await waitUntil { first.texts.count == 2 })
     let second = Recorder()
     let another = second.renderer(cache: cache)
     another.update(request("# Title"))
-    #expect(second.texts.count == 1)
+    try #require(second.texts.count == 1)
     #expect(second.texts[0].hasPrefix("full"))
     #expect(second.quickCalls == 0)
   }
