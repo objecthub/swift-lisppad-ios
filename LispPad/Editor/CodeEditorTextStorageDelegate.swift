@@ -77,13 +77,8 @@ final class CodeEditorTextStorageDelegate: NSObject, NSTextStorageDelegate {
   private var highlightingInBackground = false
 
   private func schemeHighlighter() -> SchemeSyntaxHighlighter {
-    let settings = UserSettings.standard
     return SchemeSyntaxHighlighter(
-      palette: SchemeSyntaxPalette(text: settings.textColor,
-                                   parens: settings.parensColor,
-                                   literals: settings.literalsColor,
-                                   comments: settings.commentsColor,
-                                   docuIdent: settings.docuIdentColor),
+      palette: UserSettings.standard.schemeSyntaxPalette,
       isDocumented: self.markupIdent ? self.docManager.documentationAvailable : nil)
   }
 

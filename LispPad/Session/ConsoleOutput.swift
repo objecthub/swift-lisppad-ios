@@ -20,6 +20,7 @@
 
 import Foundation
 import UIKit
+import SwiftUI
 import LispKit
 
 struct ConsoleOutput: CustomStringConvertible, Identifiable, Equatable {
@@ -27,7 +28,7 @@ struct ConsoleOutput: CustomStringConvertible, Identifiable, Equatable {
   enum Kind: Equatable {
     case empty
     case info
-    case command
+    case command(AttributedString?)
     case output
     case error(ErrorContext?)
     case result
@@ -51,8 +52,37 @@ struct ConsoleOutput: CustomStringConvertible, Identifiable, Equatable {
     return ConsoleOutput(.info, text)
   }
   
-  static func command(_ text: String) -> ConsoleOutput {
-    return ConsoleOutput(.command, text)
+  /// A command entered in the console. If `highlighter` is given, the command is shown with
+  /// syntax highlighting. The highlighted command only sets colors, so that the font of the
+  /// console applies to it, and the colors adapt to the appearance and the syntax colors in
+  /// the settings.
+  static func command(_ text: String,
+                      highlighter: SchemeSyntaxHighlighter? = nil) -> ConsoleOutput {
+    return ConsoleOutput(.command(highlighter.map { Self.highlight(text, with: $0) }), text)
+  }
+
+  /// Returns `code` with the colors that `highlighter` gives to Scheme code
+  static func highlight(_ code: String, with highlighter: SchemeSyntaxHighlighter) -> AttributedString {
+    let str = code as NSString
+    let all = NSRange(location: 0, length: str.length)
+    let text = NSMutableAttributedString(string: code)
+    highlighter.highlight(text, str, all)
+    var res = AttributedString(code)
+    text.enumerateAttribute(.foregroundColor, in: all) { value, range, _ in
+      if let color = value as? UIColor, let range = Range(range, in: res) {
+        res[range].foregroundColor = Color(uiColor: color)
+      }
+    }
+    return res
+  }
+
+  /// The text as it is shown in the console if it differs from `text`, e.g. for commands with
+  /// syntax highlighting
+  var displayText: AttributedString? {
+    guard case .command(let highlighted) = self.kind else {
+      return nil
+    }
+    return highlighted
   }
   
   static func output(_ text: String) -> ConsoleOutput {
@@ -132,6 +162,13 @@ struct ConsoleOutput: CustomStringConvertible, Identifiable, Equatable {
     }
   }
   
+  var isCommand: Bool {
+    guard case .command(_) = self.kind else {
+      return false
+    }
+    return true
+  }
+
   var isError: Bool {
     guard case .error(_) = self.kind else {
       return false

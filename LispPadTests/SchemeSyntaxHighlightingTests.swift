@@ -7,6 +7,7 @@
 
 import Testing
 import UIKit
+import SwiftUI
 @testable import LispPad
 
 /// Pins down how the editor colors Scheme code. The expected strings have one letter per UTF-16
@@ -487,5 +488,32 @@ struct SchemeSyntaxHighlightingTests {
     for input in closed {
       #expect(!TextFormatter.endsInLiteral(input), "\(input)")
     }
+  }
+
+  /// Commands in the console keep their syntax highlighting as colors only, so that the font of
+  /// the console applies to them
+  @Test func highlightedCommands() throws {
+    let palette = SchemeSyntaxPalette(text: .black, parens: .red, literals: .green,
+                                      comments: .gray, docuIdent: .blue)
+    let highlighter = SchemeSyntaxHighlighter(palette: palette, isDocumented: { $0 == "car" })
+    let command = ConsoleOutput.command("(car \"x\") ; c", highlighter: highlighter)
+    let text = try #require(command.displayText)
+    func color(of part: String) -> Color? {
+      guard let range = text.range(of: part) else {
+        return nil
+      }
+      return text[range].runs.first?.foregroundColor
+    }
+    #expect(String(text.characters) == "(car \"x\") ; c")
+    #expect(color(of: "(") == Color(uiColor: .red))
+    #expect(color(of: "car") == Color(uiColor: .blue))
+    #expect(color(of: "\"x\"") == Color(uiColor: .green))
+    #expect(color(of: "; c") == Color(uiColor: .gray))
+    #expect(text.runs.allSatisfy { $0.font == nil && $0.uiKit.font == nil })
+    // Without highlighter, commands are plain text
+    let plain = ConsoleOutput.command("(car x)")
+    #expect(plain.kind == .command(nil))
+    #expect(plain.displayText == nil)
+    #expect(ConsoleOutput.output("x").displayText == nil)
   }
 }

@@ -128,6 +128,17 @@ struct InterpreterView: View {
   
   // Views
   
+  /// The highlighter for commands entered in the console, or `nil` if the console does not
+  /// highlight syntax
+  private var commandHighlighter: SchemeSyntaxHighlighter? {
+    guard self.settings.consoleHighlightSyntax else {
+      return nil
+    }
+    return SchemeSyntaxHighlighter(
+      palette: self.settings.schemeSyntaxPalette,
+      isDocumented: self.settings.consoleMarkupIdent ? self.docManager.documentationAvailable : nil)
+  }
+
   private var keyboardShortcuts: some View {
     Button(action: {
       if !self.interpreter.isReady {
@@ -271,7 +282,8 @@ struct InterpreterView: View {
               let input: String
               if self.interpreter.isReady {
                 input = InterpreterView.canonicalizeInput(old)
-                self.interpreter.console.append(output: .command(input))
+                self.interpreter.console.append(output: .command(input,
+                                                                 highlighter: self.commandHighlighter))
                 historyUpdated = self.histManager.addCommandEntry(input)
               } else {
                 input = old

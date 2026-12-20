@@ -658,6 +658,16 @@ final class UserSettings: ObservableObject {
   
   // UIColor objects changing their value dynamically based on mode (dark vs. light)
   
+  /// The colors for highlighting Scheme code. They adapt to the appearance and to changes of
+  /// the syntax colors in the settings whenever they are drawn.
+  var schemeSyntaxPalette: SchemeSyntaxPalette {
+    return SchemeSyntaxPalette(text: self.textColor,
+                               parens: self.parensColor,
+                               literals: self.literalsColor,
+                               comments: self.commentsColor,
+                               docuIdent: self.docuIdentColor)
+  }
+
   private(set) var textColor: UIColor = .black
   private(set) var docuIdentColor: UIColor = .black
   private(set) var parensColor: UIColor = .black

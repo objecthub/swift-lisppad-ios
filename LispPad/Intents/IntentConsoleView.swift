@@ -20,7 +20,7 @@ struct IntentConsoleView: View {
     VStack(alignment: .leading, spacing: 0) {
       ForEach(self.console.content, id: \.id) { entry in
         HStack(alignment: .top, spacing: 0) {
-          if entry.kind == .command {
+          if entry.isCommand {
             Text("▶︎")
               .font(self.font)
               .frame(alignment: .topLeading)
@@ -62,7 +62,13 @@ struct IntentConsoleView: View {
               .fixedSize(horizontal: false, vertical: true)
               .padding(.horizontal, 16)
             default:
-              Text(entry.text)
+              Group {
+                if let displayText = entry.displayText {
+                  Text(displayText)
+                } else {
+                  Text(entry.text)
+                }
+              }
                 .font(self.font)
                 .fontWeight(entry.kind == .info ? .bold : .regular)
                 .foregroundColor(entry.kind == .result ? ConsoleView.resultColor : .primary)

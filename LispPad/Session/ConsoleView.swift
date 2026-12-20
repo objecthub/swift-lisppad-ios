@@ -107,7 +107,7 @@ struct ConsoleView: View {
   
   func consoleRow(_ entry: ConsoleOutput, width: CGFloat) -> some View {
     HStack(alignment: .top, spacing: 0) {
-      if entry.kind == .command {
+      if entry.isCommand {
         Text("▶︎")
           .font(self.font)
           .frame(alignment: .topLeading)
@@ -216,7 +216,13 @@ struct ConsoleView: View {
         case .error(let context):
           self.errorRow(entry.text, context)
         default:
-          Text(entry.text)
+          Group {
+            if let displayText = entry.displayText {
+              Text(displayText)
+            } else {
+              Text(entry.text)
+            }
+          }
             .font(self.font)
             .fontWeight(entry.kind == .info ? .bold : .regular)
             .foregroundColor(entry.kind == .result ? ConsoleView.resultColor :
@@ -224,7 +230,7 @@ struct ConsoleView: View {
             .frame(maxWidth: .infinity, alignment: .topLeading)
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, 4)
-            .padding(.vertical, entry.kind == .command ? 4 : (entry.kind == .output ? 1 : 0))
+            .padding(.vertical, entry.isCommand ? 4 : (entry.kind == .output ? 1 : 0))
             .contextMenu {
               Button(action: {
                 UIPasteboard.general.setValue(entry.text,
