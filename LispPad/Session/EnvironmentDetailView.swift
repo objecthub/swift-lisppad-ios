@@ -20,15 +20,18 @@
 
 import SwiftUI
 import LispKit
+import MarkdownKit
 
 struct EnvironmentDetailView: View {
-  @EnvironmentObject var docManager: DocumentationManager
-  
   let symbol: Symbol
+
+  /// The documentation of the symbol: the quick help for its documentation string in the
+  /// session, followed by the documentation of every library that defines it
+  let documentation: Block?
   
   var body: some View {
     ScrollView(.vertical) {
-      MarkdownText(self.docManager.documentation(for: symbol.identifier))
+      MarkdownText(self.documentation)
         .padding(16)
     }
     .navigationBarTitleDisplayMode(.inline)

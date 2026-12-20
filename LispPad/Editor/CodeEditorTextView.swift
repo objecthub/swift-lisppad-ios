@@ -38,6 +38,15 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
   /// Action executed when "define" is selected from the input menu and the selected
   /// identifier has documentation.
   let defineAction: ((Block) -> Void)?
+
+  /// Returns the quick help for a name bound outside of the text, e.g. in the session of the
+  /// console. If this is `nil`, quick help is available for the definitions of the Scheme
+  /// program in the text.
+  var externalDefinitionHelp: ((String) -> DefinitionHelp?)? = nil
+
+  /// The top-level definitions of the program in the text, together with the generation of the
+  /// text for which they were determined
+  private var cachedDefinitions: (generation: Int, definitions: [SchemeDefinition])? = nil
   
   /// Action executed when "return" is pressed on a hardware keyboard. It returns false if
   /// "return" should insert a new line instead.
@@ -512,8 +521,8 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
     }
     if self.defineAction != nil,
        let name = self.selectedName(),
-       let tsdelegate = self.textStorage.delegate as? CodeEditorTextStorageDelegate,
-       tsdelegate.docManager.hasDocumentation(for: name) {
+       self.textStorageDelegate.docManager.hasDocumentation(for: name) ||
+         self.definitionHelp(for: name) != nil {
       actions.append(UIAction(title: "Define",
                               image: UIImage(systemName: "questionmark")) { [weak self] action in
         self?.define()
@@ -550,11 +559,39 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
   func define() {
     guard let action = self.defineAction,
           let name = self.selectedName(),
-          let tsdelegate = self.textStorage.delegate as? CodeEditorTextStorageDelegate,
-          let documentation = tsdelegate.docManager.documentation(for: name) else {
+          let documentation = self.textStorageDelegate.docManager.documentation(
+                                for: name, definition: self.definitionHelp(for: name)) else {
       return
     }
     action(documentation)
+  }
+
+  /// The top-level definitions of the Scheme program in the text. They are only determined
+  /// again after the text changed.
+  func programDefinitions() -> [SchemeDefinition] {
+    let generation = self.textStorageDelegate.textGeneration
+    if let cached = self.cachedDefinitions, cached.generation == generation {
+      return cached.definitions
+    }
+    let definitions = SchemeDefinitionScanner.definitions(in: self.textStorage.string as NSString)
+    self.cachedDefinitions = (generation, definitions)
+    return definitions
+  }
+
+  /// The quick help for the definition of `name` in the program or the session, or `nil` if
+  /// there is none. Quick help shows it before the library documentation of `name`. Only
+  /// definitions with a documentation string have quick help.
+  func definitionHelp(for name: String) -> DefinitionHelp? {
+    let help: DefinitionHelp?
+    if let external = self.externalDefinitionHelp {
+      help = external(name)
+    } else if !self.textStorageDelegate.console && self.textStorageDelegate.editorType == .scheme {
+      help = DefinitionHelp.program(self.programDefinitions(), name: name,
+                                    text: self.textStorage.string as NSString)
+    } else {
+      help = nil
+    }
+    return help?.documentation == nil ? nil : help
   }
 
   func indent() {

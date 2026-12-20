@@ -51,4 +51,23 @@ final class EnvironmentManager: ObservableObject {
   func reset() {
     self.bindings.removeAll()
   }
+
+  /// Returns the bound symbol with the given identifier, or `nil` if there is none. The
+  /// bindings are sorted, so this is a binary search.
+  func symbol(named identifier: String) -> Symbol? {
+    var lo = 0
+    var hi = self.bindings.count - 1
+    while lo <= hi {
+      let mid = (lo + hi) / 2
+      let current = self.bindings[mid].identifier
+      if current < identifier {
+        lo = mid + 1
+      } else if identifier < current {
+        hi = mid - 1
+      } else {
+        return self.bindings[mid]
+      }
+    }
+    return nil
+  }
 }

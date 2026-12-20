@@ -1174,11 +1174,9 @@ struct CodeEditorView: View {
   }
 
   private func defineIdentifier() {
-    if let doc = self.fileManager.editorDocument,
-       let name = TextFormatter.selectedName(in: doc.text, for: doc.selectedRange),
-       let documentation = self.docManager.documentation(for: name) {
-      self.showCard = true
-      self.cardContent.block = documentation
+    // The text view knows the definitions of the program
+    self.updateEditor = { textView in
+      textView.define()
     }
   }
 

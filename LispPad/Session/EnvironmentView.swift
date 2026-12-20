@@ -25,6 +25,12 @@ struct EnvironmentView: View {
   @EnvironmentObject var docManager: DocumentationManager
   @ObservedObject var envManager: EnvironmentManager
   @State var searchText: String = ""
+
+  /// Returns true if a binding has a documentation string in the session
+  let hasSessionDocumentation: (Symbol) -> Bool
+
+  /// Returns the quick help for a binding of the session
+  let definitionHelp: (String) -> DefinitionHelp?
   
   var body: some View {
     List {
@@ -36,7 +42,8 @@ struct EnvironmentView: View {
           Text(symbol.description)
             .font(.body)
         }
-        .disabled(!self.docManager.hasDocumentation(for: symbol.identifier))
+        .disabled(!self.docManager.hasDocumentation(for: symbol.identifier) &&
+                  !self.hasSessionDocumentation(symbol))
         .denseListRow()
       }
     }
@@ -48,7 +55,11 @@ struct EnvironmentView: View {
     .navigationTitle("Environment")
     .navigationBarBackButtonHidden(false)
     .navigationDestination(for: Symbol.self) { symbol in
-      EnvironmentDetailView(symbol: symbol)
+      EnvironmentDetailView(
+        symbol: symbol,
+        documentation: self.docManager.documentation(
+                         for: symbol.identifier,
+                         definition: self.definitionHelp(symbol.identifier)))
     }
   }
 }

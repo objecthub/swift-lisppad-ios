@@ -31,6 +31,10 @@ final class CodeEditorTextStorageDelegate: NSObject, NSTextStorageDelegate {
   
   /// A reference to the documentation manager
   let docManager: DocumentationManager
+
+  /// Counts the edits of the characters of the text storage; e.g. cached results that depend on
+  /// the text are valid as long as this does not change
+  private(set) var textGeneration = 0
   
   init(console: Bool, editorType: FileExtensions.EditorType, docManager: DocumentationManager) {
     self.console = console
@@ -627,6 +631,9 @@ final class CodeEditorTextStorageDelegate: NSObject, NSTextStorageDelegate {
                          didProcessEditing editedMask: NSTextStorage.EditActions,
                          range editRange: NSRange,
                          changeInLength delta: Int) {
+    if editedMask.contains(.editedCharacters) {
+      self.textGeneration &+= 1
+    }
     // Highlighting in the background only changes attributes
     guard !self.highlightingInBackground else {
       return

@@ -141,9 +141,11 @@ final class DocumentationManager: ObservableObject {
     }
   }
   
-  /// Returns a documentation for the given symbol name
-  func documentation(for name: String) -> Block? {
-    var documentation = Blocks()
+  /// Returns a documentation for the given symbol name. The quick help for a definition of the
+  /// name in a program or a session, if given, comes first; the documentation of every library
+  /// that defines the name follows.
+  func documentation(for name: String, definition: DefinitionHelp? = nil) -> Block? {
+    var documentation = definition.map(Self.blocks(for:)) ?? Blocks()
     for (lib, libDocs) in self.documentation {
       if let (type, docs) = libDocs.doc(for: name) {
         if !documentation.isEmpty {
@@ -161,6 +163,56 @@ final class DocumentationManager: ObservableObject {
     return .document(documentation)
   }
   
+  /// The Markdown blocks of the quick help for a definition of a program or a session. It looks
+  /// like the documentation of a library: a header with the origin and the kind of the
+  /// definition, the signature in bold if it is known, and the documentation string.
+  static func blocks(for help: DefinitionHelp) -> Blocks {
+    var blocks = Blocks()
+    var header = Text(.text(Substring(help.origin)))
+    header.append(fragment: .text(Substring(help.kind.rawValue)))
+    blocks.append(.heading(6, header))
+    if let signature = help.signature {
+      blocks.append(.paragraph(Text(.strong(Text(.text(Substring(signature)))))))
+    }
+    if let documentation = help.documentation {
+      blocks.append(contentsOf: Self.blocks(forDocstring: documentation))
+    }
+    return blocks
+  }
+
+  /// The Markdown blocks of a documentation string (see `Docstring`). A documentation string in
+  /// plain text is split into paragraphs at empty lines; the lines of a paragraph flow together,
+  /// except for indented lines, which start on a new line.
+  static func blocks(forDocstring doc: String) -> Blocks {
+    let (markdown, content) = Docstring.content(doc)
+    if markdown {
+      if case .document(let blocks) = LaTeXMarkdownParser.standard.parse(content) {
+        return blocks
+      }
+      return Blocks()
+    }
+    var blocks = Blocks()
+    var paragraph = Text()
+    func flush() {
+      if !paragraph.isEmpty {
+        blocks.append(.paragraph(paragraph))
+        paragraph = Text()
+      }
+    }
+    for line in content.split(omittingEmptySubsequences: false, whereSeparator: \.isNewline) {
+      if line.allSatisfy(\.isWhitespace) {
+        flush()
+      } else {
+        if !paragraph.isEmpty {
+          paragraph.append(fragment: line.first!.isWhitespace ? .hardLineBreak : .softLineBreak)
+        }
+        paragraph.append(fragment: .text(line.drop(while: \.isWhitespace)))
+      }
+    }
+    flush()
+    return blocks
+  }
+
   /// Returns true if there is documentation for the given symbol name
   func hasDocumentation(for name: String) -> Bool {
     for (_, libDocs) in self.documentation {

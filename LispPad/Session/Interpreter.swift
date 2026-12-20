@@ -702,6 +702,54 @@ final class Interpreter: ContextDelegate, ObservableObject {
     }
   }
   
+  /// Returns true if `symbol` has a documentation string with content in the session. This
+  /// does not allocate memory. It needs to be called on the main thread; the bindings of the
+  /// session are only read while the interpreter is not evaluating anything.
+  func hasDocumentation(_ symbol: Symbol) -> Bool {
+    guard self.isReady, let doc = self.context?.environment.documentation(symbol) else {
+      return false
+    }
+    return Docstring.hasContent(doc)
+  }
+
+  /// Returns the documentation string of `symbol` in the session, as `Docstring.normalized`
+  /// returns it, or `nil` if there is none. This needs to be called on the main thread; the
+  /// bindings of the session are only read while the interpreter is not evaluating anything.
+  func documentation(of symbol: Symbol) -> String? {
+    guard self.isReady, let doc = self.context?.environment.documentation(symbol) else {
+      return nil
+    }
+    return Docstring.normalized(doc)
+  }
+
+  /// Returns the quick help for a binding of the session that has a documentation string, or
+  /// `nil` if there is none. This needs to be called on the main thread.
+  func definitionHelp(for name: String) -> DefinitionHelp? {
+    guard let symbol = self.envManager.symbol(named: name),
+          let documentation = self.documentation(of: symbol),
+          let environment = self.context?.environment else {
+      return nil
+    }
+    var kind = CompletionKind.variable
+    switch environment[symbol] {
+      case .some(.procedure(_)):
+        kind = .procedure
+      case .some(.special(_)):
+        kind = .syntax
+      case .some(.record(let record)):
+        if case .recordType = record.kind {
+          kind = .type
+        }
+      default:
+        break
+    }
+    return DefinitionHelp(name: name,
+                          kind: kind,
+                          signature: nil,
+                          documentation: documentation,
+                          origin: "Bound in this session")
+  }
+
   /// This is called whenever a symbol is bound in an environment
   func bound(symbol: Symbol, in: LispKit.Environment) {
     self.envManager.add(symbol: symbol)

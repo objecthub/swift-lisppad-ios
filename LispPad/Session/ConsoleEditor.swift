@@ -36,6 +36,8 @@ struct ConsoleEditor: UIViewRepresentable {
   @Binding var calculatedHeight: CGFloat
   @Binding var update: ((CodeEditorTextView) -> Void)?
   @ObservedObject var keyboardObserver: KeyboardObserver
+  /// Returns the quick help for a binding of the session
+  let definitionHelp: (String) -> DefinitionHelp?
   let allowsHitTesting: Bool
   let defineAction: ((Block) -> Void)?
   let returnAction: (() -> Bool)?
@@ -68,6 +70,7 @@ struct ConsoleEditor: UIViewRepresentable {
                                       returnAction: self.returnAction,
                                       customReturn: self.customReturn)
     textView.delegate = context.coordinator
+    textView.externalDefinitionHelp = self.definitionHelp
     textView.showLineNumbers = false
     textView.highlightCurrentLine = false
     textView.isScrollEnabled = false
@@ -105,6 +108,7 @@ struct ConsoleEditor: UIViewRepresentable {
 
   public func updateUIView(_ textView: CodeEditorTextView, context: Context) {
     textView.keyboard.setup(for: textView)
+    textView.externalDefinitionHelp = self.definitionHelp
     if textView.allowsHitTesting != self.allowsHitTesting {
       textView.allowsHitTesting = self.allowsHitTesting
     }

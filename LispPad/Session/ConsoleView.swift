@@ -51,6 +51,9 @@ struct ConsoleView: View {
   
   let font: Font
   let action: () -> Void
+
+  /// Returns the quick help for a binding of the session
+  let definitionHelp: (String) -> DefinitionHelp?
   
   @Binding var splitViewMode: SideBySideMode
   @ObservedObject var console: Console
@@ -275,6 +278,7 @@ struct ConsoleView: View {
                     calculatedHeight: self.$dynamicHeight,
                     update: self.$updateConsole,
                     keyboardObserver: self.keyboardObserver,
+                    definitionHelp: self.definitionHelp,
                     // While the submit button's long-press menu is open, its bottom-most
                     // item sits right above this field. Without this, a tap there can be
                     // stolen by the console text view (which grabs touches to place the
@@ -829,11 +833,9 @@ struct ConsoleView: View {
   }
   
   private func defineIdentifier() {
-    if let name = TextFormatter.selectedName(in: self.state.consoleInput,
-                                             for: self.state.consoleInputRange),
-       let documentation = self.docManager.documentation(for: name) {
-      self.showCard = true
-      self.cardContent.block = documentation
+    // The console's text view knows the bindings of the session
+    self.updateConsole = { textView in
+      textView.define()
     }
   }
   

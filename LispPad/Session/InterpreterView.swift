@@ -300,6 +300,9 @@ struct InterpreterView: View {
                 }
               }
             },
+            definitionHelp: { [weak interpreter = self.interpreter] name in
+              interpreter?.definitionHelp(for: name)
+            },
             splitViewMode: self.$splitViewMode,
             console: interpreter.console,
             contentBatch: $interpreter.contentBatch,
@@ -330,7 +333,13 @@ struct InterpreterView: View {
       .navigationDestination(for: NavigationTargets.self) { target in
         switch target {
           case .environmentBrowser:
-            EnvironmentView(envManager: interpreter.envManager)
+            EnvironmentView(envManager: interpreter.envManager,
+                            hasSessionDocumentation: { [weak interpreter = self.interpreter] in
+                              interpreter?.hasDocumentation($0) ?? false
+                            },
+                            definitionHelp: { [weak interpreter = self.interpreter] in
+                              interpreter?.definitionHelp(for: $0)
+                            })
           case .settings:
             PreferencesView(selectedTab: self.$state.selectedPreferencesTab)
           case .fileManager:
@@ -758,11 +767,9 @@ struct InterpreterView: View {
   }
 
   private func defineIdentifier() {
-    if let name = TextFormatter.selectedName(in: self.state.consoleInput,
-                                             for: self.state.consoleInputRange),
-       let documentation = self.docManager.documentation(for: name) {
-      self.showCard = true
-      self.cardContent.block = documentation
+    // The console's text view knows the bindings of the session
+    self.updateConsole = { textView in
+      textView.define()
     }
   }
 
