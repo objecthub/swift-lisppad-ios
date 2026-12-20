@@ -77,8 +77,7 @@ extension CodeEditorKeyboard {
   var shouldUseExtendedKeyboard: Bool {
     return (self.console ? UserSettings.standard.consoleExtendedKeyboard
                          : UserSettings.standard.extendedKeyboard) &&
-           (UIDevice.current.userInterfaceIdiom != .pad ||
-            !(UserSettings.standard.disableExtendedKeyboard && GCKeyboard.coalesced != nil))
+           !(UserSettings.standard.disableExtendedKeyboard && GCKeyboard.coalesced != nil)
   }
 
   func currentEditorType(for textView: CodeEditorTextView) -> FileExtensions.EditorType {

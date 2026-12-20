@@ -43,6 +43,7 @@ final class iPadKeyboard: CodeEditorKeyboard {
          textView.inputAssistantItem.trailingBarButtonGroups.last!.barButtonItems.count < 7 {
         self.editorType = currentEditorType
         textView.inputAssistantItem.trailingBarButtonGroups.append(self.barButtonGroup(for: textView))
+        textView.reloadInputViews()
       } else if currentEditorType != self.editorType {
         self.editorType = currentEditorType
         if let last = textView.inputAssistantItem.trailingBarButtonGroups.last,

@@ -19,6 +19,7 @@
 //
 
 import UIKit
+import GameController
 import MarkdownKit
 
 class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
@@ -308,6 +309,28 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
     lm.textView = self
     self.backgroundColor = .clear
     self.contentMode = .redraw
+    // Whether the extended keyboard is shown can depend on a hardware keyboard being
+    // connected. The GameController framework discovers keyboards asynchronously (also
+    // the ones connected at launch), so the keyboard needs to be set up again whenever
+    // a hardware keyboard connects or disconnects.
+    NotificationCenter.default.addObserver(self,
+                                           selector: #selector(hardwareKeyboardChanged),
+                                           name: .GCKeyboardDidConnect,
+                                           object: nil)
+    NotificationCenter.default.addObserver(self,
+                                           selector: #selector(hardwareKeyboardChanged),
+                                           name: .GCKeyboardDidDisconnect,
+                                           object: nil)
+  }
+
+  @objc private func hardwareKeyboardChanged(_ notification: Notification) {
+    // Defer the update so that `GCKeyboard.coalesced` reflects the change, and to make
+    // sure it happens on the main thread
+    DispatchQueue.main.async { [weak self] in
+      if let self {
+        self.keyboard.setup(for: self)
+      }
+    }
   }
 
   required init(coder: NSCoder) {
