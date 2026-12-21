@@ -930,6 +930,97 @@ extension TextFragment {
 }
 
 
+// MARK: - Synchronous import
+
+extension Block {
+
+  /// The maximum size of a document that is imported synchronously, counted in blocks and lines
+  /// of code (see `isImportedQuickly`).
+  static let maxSizeForSynchronousImport = 60
+
+  /// True if the document is small enough to be imported synchronously on the main thread and
+  /// does not need what only the asynchronous import does: it has no images, neither in Markdown
+  /// nor in raw HTML, since the synchronous import does not scale them to the width of the text,
+  /// and no custom blocks or fragments such as formulas.
+  var isImportedQuickly: Bool {
+    var size = 0
+    return self.isImportedQuickly(size: &size)
+  }
+
+  private func isImportedQuickly(size: inout Int) -> Bool {
+    size += 1
+    switch self {
+      case .document(let blocks),
+           .blockquote(let blocks),
+           .list(_, _, let blocks),
+           .listItem(_, _, let blocks):
+        return blocks.allSatisfy { $0.isImportedQuickly(size: &size) } &&
+               size <= Self.maxSizeForSynchronousImport
+      case .paragraph(let text),
+           .heading(_, let text):
+        return text.isImportedQuickly && size <= Self.maxSizeForSynchronousImport
+      case .indentedCode(let lines),
+           .fencedCode(_, let lines):
+        size += lines.count
+        return size <= Self.maxSizeForSynchronousImport
+      case .table(let header, _, let rows):
+        size += rows.count
+        return header.allSatisfy(\.isImportedQuickly) &&
+               rows.allSatisfy { row in row.allSatisfy(\.isImportedQuickly) } &&
+               size <= Self.maxSizeForSynchronousImport
+      case .definitionList(let definitions):
+        return definitions.allSatisfy { definition in
+                 definition.item.isImportedQuickly &&
+                 definition.descriptions.allSatisfy { $0.isImportedQuickly(size: &size) }
+               } &&
+               size <= Self.maxSizeForSynchronousImport
+      case .referenceDef(_, _, _),
+           .thematicBreak:
+        return size <= Self.maxSizeForSynchronousImport
+      case .htmlBlock(let lines):
+        size += lines.count
+        return !lines.contains(where: Self.embedsMedia) && size <= Self.maxSizeForSynchronousImport
+      case .custom(_):
+        return false
+    }
+  }
+
+  /// True if `html` contains an element that embeds an image or other media.
+  static func embedsMedia(_ html: Substring) -> Bool {
+    let html = html.lowercased()
+    return ["<img", "<svg", "<picture", "<video", "<audio", "<iframe", "<object", "<embed"]
+             .contains { html.contains($0) }
+  }
+}
+
+extension MarkdownKit.Text {
+  var isImportedQuickly: Bool {
+    return self.allSatisfy(\.isImportedQuickly)
+  }
+}
+
+extension TextFragment {
+  var isImportedQuickly: Bool {
+    switch self {
+      case .emph(let text),
+           .strong(let text),
+           .underline(let text),
+           .strikethrough(let text),
+           .link(let text, _, _):
+        return text.isImportedQuickly
+      case .html(let tag):
+        // An inline tag is stored without its angle brackets
+        return !Block.embedsMedia(Substring("<" + tag))
+      case .image(_, _, _),
+           .custom(_):
+        return false
+      default:
+        return true
+    }
+  }
+}
+
+
 // MARK: - Generators
 
 private enum DocumentationFont {
@@ -1162,9 +1253,15 @@ enum DocumentationPasses {
     let (quick, full) = generators
     return MarkdownTextRenderer.Passes(
       quick: { block in
-        try await quick.generateAsync(doc: block,
-                                      options: DocumentationStringGenerator.quickOptions,
-                                      scaleImages: true)
+        // Since iOS 27, the asynchronous importer of the system takes seconds to start whenever
+        // it was idle for a moment, even for a tiny document. Small documents such as the quick
+        // help of a definition are imported synchronously instead, which takes milliseconds.
+        if block.isImportedQuickly, let text = quick.generate(doc: block) {
+          return text
+        }
+        return try await quick.generateAsync(doc: block,
+                                             options: DocumentationStringGenerator.quickOptions,
+                                             scaleImages: true)
       },
       prepare: { block in
         async let diagrams = full.prepareDiagrams(in: block)

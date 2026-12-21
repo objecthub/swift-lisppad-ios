@@ -125,8 +125,10 @@ struct ConsoleEditor: UIViewRepresentable {
     if textView.selectedRange != self.selectedRange {
       textView.selectedRange = self.selectedRange
     }
+    // Highlight the whole text again only once per change of the highlighting settings
     if textView.syntaxHighlightingUpdate != self.settings.syntaxHighlightingUpdate {
       textView.textStorageDelegate.highlight(textView.textStorage)
+      textView.syntaxHighlightingUpdate = self.settings.syntaxHighlightingUpdate
     }
     if let update = self.update {
       DispatchQueue.main.async {

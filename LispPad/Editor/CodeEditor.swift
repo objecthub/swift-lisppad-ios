@@ -171,11 +171,15 @@ struct CodeEditor: UIViewRepresentable {
       textView.highlightCurrentLine = self.settings.highlightCurrentLine
     }
     textView.setSearchHighlight(pattern: self.searchPattern)
+    // Highlight the whole text again only once per change of the editor type or of the
+    // highlighting settings; `updateUIView` is called for many unrelated state changes
     if self.editorType != textView.textStorageDelegate.editorType {
       textView.textStorageDelegate.editorType = self.editorType
       textView.textStorageDelegate.highlight(textView.textStorage)
+      textView.syntaxHighlightingUpdate = self.settings.syntaxHighlightingUpdate
     } else if textView.syntaxHighlightingUpdate != self.settings.syntaxHighlightingUpdate {
       textView.textStorageDelegate.highlight(textView.textStorage)
+      textView.syntaxHighlightingUpdate = self.settings.syntaxHighlightingUpdate
     }
     if let pos = self.position {
       if self.forceUpdate {

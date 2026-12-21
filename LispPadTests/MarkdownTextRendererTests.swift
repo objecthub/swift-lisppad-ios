@@ -277,3 +277,40 @@ struct RemoteImagesTests {
     #expect(!parse("").containsRemoteImages)
   }
 }
+
+@Suite("Synchronous import")
+struct SynchronousImportTests {
+
+  private func parse(_ markdown: String) -> Block {
+    return ExtendedMarkdownParser.standard.parse(markdown)
+  }
+
+  @Test("Small documents without images are imported synchronously")
+  func smallDocuments() {
+    #expect(parse("").isImportedQuickly)
+    #expect(parse("**(cons x y)**\n\nReturns a pair whose car is _x_.").isImportedQuickly)
+    #expect(parse("- one\n- two\n\n> quote\n\n```\n(+ 1 2)\n```").isImportedQuickly)
+    #expect(parse("| a | b |\n|---|---|\n| 1 | 2 |").isImportedQuickly)
+    #expect(parse("Text with <code>html</code>, <em>tags</em> and a<br/>break").isImportedQuickly)
+  }
+
+  @Test("Documents with images are imported asynchronously")
+  func images() {
+    #expect(!parse("![x](images/a.png)").isImportedQuickly)
+    #expect(!parse("- item with ![x](https://example.com/a.png)").isImportedQuickly)
+    #expect(!parse("Text <img src=\"a.png\"> more").isImportedQuickly)
+    #expect(!parse("<div>\n<IMG src=\"a.png\">\n</div>").isImportedQuickly)
+    #expect(!parse("<svg width=\"10\" height=\"10\"><circle r=\"4\"/></svg>").isImportedQuickly)
+  }
+
+  @Test("Large documents are imported asynchronously")
+  func largeDocuments() {
+    let limit = Block.maxSizeForSynchronousImport
+    #expect(parse(Array(repeating: "Paragraph.", count: limit / 2)
+                    .joined(separator: "\n\n")).isImportedQuickly)
+    #expect(!parse(Array(repeating: "Paragraph.", count: limit + 1)
+                     .joined(separator: "\n\n")).isImportedQuickly)
+    let code = Array(repeating: "(display 1)", count: limit + 1).joined(separator: "\n")
+    #expect(!parse("```\n" + code + "\n```").isImportedQuickly)
+  }
+}
