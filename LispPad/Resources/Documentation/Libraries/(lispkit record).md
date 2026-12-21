@@ -8,28 +8,28 @@ Library `(lispkit record)` implements extensible record types for LispKit which 
 
 ### Syntax
 
-**(define-record-type _\<type\> \<constr\> \<pred\> \<field\> ..._)** <span style="float:right;text-align:rigth;">\[syntax\]</span>   
+**(define-record-type _type constr pred field ..._)** <span style="float:right;text-align:rigth;">[syntax]</span>  
 
-_\<type\>_ defines the name of the new record type and potentially the supertype if the new type is an extension of an existing record type. Thus, it has one of the two possible forms, where _\<type name\>_ is an identifier and _\<supertype\>_ an arbitrary expression evaluating to a record type descriptor:
+Defines a new record type. _type_ declares the name of the new record type and potentially the supertype if the new type is an extension of an existing record type. Thus, it has one of the two possible forms, where _type-name_ is an identifier and _supertype_ an arbitrary expression evaluating to a record type descriptor:
 
-&nbsp;&nbsp;&nbsp;_\<type name\>_, or  
-&nbsp;&nbsp;&nbsp;(_\<type name\> \<supertype\>_).
+&nbsp;&nbsp;&nbsp;_type name_, or  
+&nbsp;&nbsp;&nbsp;(_type-name supertype_).
 
-The _\<constructor\>_ is of one of the two possible forms:
+The _constructor_ is of one of the two possible forms:
 
-&nbsp;&nbsp;&nbsp;_\<constructor name\>, or  
-&nbsp;&nbsp;&nbsp;(_\<constructor name\> \<field name\> ..._)
+&nbsp;&nbsp;&nbsp;_constructor-name_, or  
+&nbsp;&nbsp;&nbsp;(_constructor-name field-name ..._).
 
-When a constructor is of the form (_\<constructor name\> \<field name\> ..._), the following holds:
+When a constructor is of the form (_constructor-name field-name ..._), the following holds:
 
   - Each of the field names can be either a field name declared in the same `define-record-type` form, or any of its ancestors' field names.
   - If the record definition contains the same field name as one of its ancestors, it shadows the ancestor's field name for the purposes of the constructor. The constructor's argument initializes the child's slot, and the ancestor's slot of the same name is left uninitialized.
   - It is an error if the same identifier appears more than once in the field names of the constructor spec.  
 
-_\<pred\>_ is the identifier denoting the type predicate that recognizes instances of the new record type and its subtypes. Each _\<field\>_ is either of the form:
+_pred_ is the identifier denoting the type predicate that recognizes instances of the new record type and its subtypes. Each _field_ is either of the form:
 
-&nbsp;&nbsp;&nbsp;(_\<field name\> \<accessor name\>_), or  
-&nbsp;&nbsp;&nbsp;(_\<field name\> \<accessor name\> \<modifier name\>_).
+&nbsp;&nbsp;&nbsp;(_field-name accessor-name_), or  
+&nbsp;&nbsp;&nbsp;(_field-name accessor-name modifier-name_).
 
 It is an error for the same identifier to occur more than once as a field name. It is also an error for the same identifier to occur more than once as an accessor or mutator name.
 
@@ -37,11 +37,11 @@ The `define-record-type` construct is generative: each use creates a new record 
 
 An instance of `define-record-type` is equivalent to the following definitions:
 
-- _\<type name\>_ is bound to a representation of the record type itself. If a \<supertype\> expression is specified, then it must evaluate to a record type descriptor that serves as the parent record type for the record type being defined.
-- _\<constructor name\>_ is bound to a procedure that takes as many arguments as there are _\<field name\>_ elements in the (_\<constructor name\> ..._) subexpression and returns a new record of type _\<name\>_. Fields whose names are listed with _\<constructor name\>_ have the corresponding argument as their initial value. The initial values of all other fields are unspecified. It is an error for a field name to appear in _\<constructor\>_ but not as a _\<field name\>_.
-- _\<pred\>_ is bound to a predicate that returns `#t` when given a value returned by the procedure bound to _\<constructor name\>_ or any constructor of a subtype. It returns `#f` for everything else.
-- Each _\<accessor name\>_ is bound to a procedure that takes a record of type _\<name\>_ and returns the current value of the corresponding field. It is an error to pass an accessor a value which is not a record of the appropriate type.
-- Each _\<modifier name\>_ is bound to a procedure that takes a record of type _\<name\>_ and a value which becomes the new value of the corresponding field. It is an error to pass a modifier a first argument which is not a record of the appropriate type.
+- _type-name_ is bound to a representation of the record type itself. If a supertype expression is specified, then it must evaluate to a record type descriptor that serves as the parent record type for the record type being defined.
+- _constructor-name_ is bound to a procedure that takes as many arguments as there are _field-name_ elements in the (_constructor-name ..._) subexpression and returns a new record of type _name_. Fields whose names are listed with _constructor-name_ have the corresponding argument as their initial value. The initial values of all other fields are unspecified. It is an error for a field name to appear in _constructor_ but not as a _field-name_.
+- _pred_ is bound to a predicate that returns `#t` when given a value returned by the procedure bound to _constructor-name_ or any constructor of a subtype. It returns `#f` for everything else.
+- Each _accessor-name_ is bound to a procedure that takes a record of type _name_ and returns the current value of the corresponding field. It is an error to pass an accessor a value which is not a record of the appropriate type.
+- Each _modifier-name_ is bound to a procedure that takes a record of type _name_ and a value which becomes the new value of the corresponding field. It is an error to pass a modifier a first argument which is not a record of the appropriate type.
 
 ### Examples
 
