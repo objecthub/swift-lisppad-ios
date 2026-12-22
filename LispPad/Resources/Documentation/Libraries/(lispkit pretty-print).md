@@ -364,8 +364,8 @@ Writes a pretty-printed representation of _obj_ to an output port, using datum l
 
 Writes a pretty-printed representation of _obj_ to an output port without using datum labels, like `write-simple`. _obj_ is an arbitrary object. _port_ is the textual output port to which the output is written; it defaults to the value of `(current-output-port)`. _config_ is a configuration which controls the formatting; it defaults to `'()`. Apart from the use of datum labels, `pretty-print-simple` behaves like `pretty-print`. This procedure does not terminate for circular structures, but it is the fastest of the three printing procedures.
 
-**(pretty-print->string _obj_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(pretty-print->string _obj config_)**  
+**(pretty-print-\>string _obj_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(pretty-print-\>string _obj config_)**  
 
 Returns a string containing the pretty-printed representation of _obj_, i.e. the output of `(pretty-print obj port config)` for a string port _port_. _obj_ is an arbitrary object. _config_ is a configuration which controls the formatting; it defaults to `'()`.
 

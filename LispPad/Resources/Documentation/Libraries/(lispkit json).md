@@ -191,17 +191,17 @@ Applies update list _updates_ to _json_. An update list is a list of pairs consi
 
 Converts a JSON value into corresponding Scheme values. This procedure implements the inverse mapping of procedure `json`, i.e. null values are mapped to the symbol `null`, boolean values are mapped to `#t` and `#f`, numbers are mapped to fixnum and flonum values, strings are mapped to regular Scheme strings, arrays are mapped to immutable vectors, and objects are mapped to association lists with symbols representing the member names.
 
-**(json->string _json_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(json->string _json pretty?_)**  
-**(json->string _json pretty? sort?_)**  
-**(json->string _json pretty? sort? slash?_)**  
+**(json-\>string _json_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(json-\>string _json pretty?_)**  
+**(json-\>string _json pretty? sort?_)**  
+**(json-\>string _json pretty? sort? slash?_)**  
 
 Returns a string representation of _json_. The output is pretty-printed if _pretty?_ is provided and set to true. If _sort?_ is provided and set to true, the members of an object are printed in sorted order allowing for a deterministic output. If _slash?_ is provided and set to true, slashes get escaped in strings, allowing outputted JSON to be safely embedded within HTML/XML. 
 
-**(json->bytevector _json_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(json->bytevector _json pretty?_)**  
-**(json->bytevector _json pretty? sort?_)**  
-**(json->bytevector _json pretty? sort? slash?_)**  
+**(json-\>bytevector _json_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(json-\>bytevector _json pretty?_)**  
+**(json-\>bytevector _json pretty? sort?_)**  
+**(json-\>bytevector _json pretty? sort? slash?_)**  
 
 Returns a bytevector of a UTF8-encoded string representation of _json_. The output options _pretty?_, _sort?_, and _slash?_ correspond to the options of procedure `json->string`.
 

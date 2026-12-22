@@ -35,7 +35,7 @@ Returns a newly allocated growable vector whose elements contain the given argum
 (gvector ’a ’b ’c)  ⇒  #g(a b c)
 ```
 
-**(list->gvector _list_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>    
+**(list-\>gvector _list_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>    
 
 The `list->gvector` procedure returns a newly created growable vector initialized to the elements of the list _list_ in the order of the list.
 

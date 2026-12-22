@@ -299,7 +299,7 @@ Returns `#t` if _obj_ is a generation schema; `#f` otherwise.
 
 Returns the name of generation schema _schema_ as a string.
 
-**(generation-schema->json _schema_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(generation-schema-\>json _schema_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
 
 Returns a JSON representation of generation schema _schema_ as a string. The representation is similar to a JSON schema.
 
@@ -308,7 +308,7 @@ Returns a JSON representation of generation schema _schema_ as a string. The rep
 ⇒  "{\"additionalProperties\":false,\"properties\":{\"x\":{\"type\":\"number\"},\"y\":{\"type\":\"number\"}},\"required\":[\"x\",\"y\"],\"title\":\"Point\",\"type\":\"object\",\"x-order\":[\"x\",\"y\"]}"
 ```
 
-**(json->generation-schema _json_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(json-\>generation-schema _json_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
 
 Returns a generation schema for the JSON representation _json_, which is either a string or a JSON value of library `(lispkit json)`. _json_ has the format produced by `generation-schema->json`. Content generated for schemas created by this procedure is converted without knowledge of the schema, i.e. integral numbers are always converted into exact integers and the keys of objects are sorted.
 
@@ -518,7 +518,7 @@ Returns `#t` if the response of _stream_ is complete and its last snapshot was r
 
 Cancels the generation of the response of _stream_.
 
-**(response-stream->generator _stream_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(response-stream-\>generator _stream_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
 
 Returns a generator, i.e. a procedure without arguments, which returns the snapshots of _stream_ one after the other, followed by the end-of-file object. Generators can be used with the procedures of library `(srfi 158)`.
 
@@ -594,7 +594,7 @@ Returns the number of entries of _transcript_.
 
 Returns the _i_-th entry of _transcript_ in list representation.
 
-**(transcript->list _transcript_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(transcript-\>list _transcript_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
 
 Returns a list of all entries of _transcript_ in list representation.
 
@@ -612,11 +612,11 @@ Returns a new transcript consisting of the entries of _transcript_ followed by t
 
 Returns a new transcript consisting of the entries of _transcript_ between index _start_ (inclusive) and index _end_ (exclusive). If _end_ is not provided, the length of _transcript_ is used.
 
-**(transcript->json _transcript_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(transcript-\>json _transcript_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
 
 Returns a JSON representation of _transcript_ as a string. This representation captures all information of _transcript_.
 
-**(json->transcript _json_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(json-\>transcript _json_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
 
 Returns the transcript represented by _json_, a string or a JSON value of library `(lispkit json)` in the format produced by `transcript->json`.
 

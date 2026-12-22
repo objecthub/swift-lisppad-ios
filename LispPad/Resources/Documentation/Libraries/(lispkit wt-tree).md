@@ -167,11 +167,11 @@ Destructively removes the entry for the smallest key from `wt-tree` _tree_. Retu
 
 ## Splitting trees
 
-**(wt-tree/split< _tree key_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(wt-tree/split\< _tree key_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
 
 Returns a new `wt-tree` containing all entries of _tree_ whose key is strictly less than _key_ (the entry for _key_ itself, if present, is excluded).
 
-**(wt-tree/split> _tree key_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(wt-tree/split\> _tree key_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
 
 Returns a new `wt-tree` containing all entries of _tree_ whose key is strictly greater than _key_ (the entry for _key_ itself, if present, is excluded).
 

@@ -101,8 +101,8 @@ Entries of association lists with the void value (the result of `(if #f #f)`) ar
 ⇒  "name: demo\nports:\n  - 80\n  - 443\ndebug: false\n"
 ```
 
-**(yaml->value _yaml_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(yaml->value _yaml default_)**  
+**(yaml-\>value _yaml_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(yaml-\>value _yaml default_)**  
 
 Maps the YAML value _yaml_ back to Scheme data. This is the inverse of procedure `yaml` in the following sense:
 
@@ -287,8 +287,8 @@ Removes the nodes at the references _ref ..._ from mutable YAML value _yaml_. El
 
 Procedures for reading YAML text accept an optional argument _options_, which is an association list of options. The set of supported options is described in the section [Options](#options). Reading procedures signal an error if the YAML text is malformed. The error message includes the kind of the error and the line and column of the problem, for instance `scanner error at line 2, column 1: unterminated flow collection`.
 
-**(string->yaml _str_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(string->yaml _str options_)**  
+**(string-\>yaml _str_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(string-\>yaml _str options_)**  
 
 Parses the YAML text _str_ and returns it as an immutable YAML value. If the text does not contain any document, `#f` is returned. It is an error if the text contains more than one document; procedure `string->yaml-documents` has to be used in this case.
 
@@ -299,8 +299,8 @@ Parses the YAML text _str_ and returns it as an immutable YAML value. If the tex
 ⇒  #f
 ```
 
-**(bytevector->yaml _bvec_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(bytevector->yaml _bvec options_)**  
+**(bytevector-\>yaml _bvec_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(bytevector-\>yaml _bvec options_)**  
 
 Parses the YAML text encoded in bytevector _bvec_. The encoding (UTF-8, UTF-16, or UTF-32 in either byte order) is detected automatically via a byte order mark or the pattern of null bytes. In all other aspects, this procedure behaves like `string->yaml`.
 
@@ -309,13 +309,13 @@ Parses the YAML text encoded in bytevector _bvec_. The encoding (UTF-8, UTF-16, 
 
 Loads the YAML file at file path _path_ and returns its content as an immutable YAML value. Relative paths are resolved against the current directory. The file's encoding is detected as for `bytevector->yaml`. Returns `#f` if the file does not contain any document. An error is signaled if the file contains more than one document.
 
-**(string->yaml-documents _str_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(string->yaml-documents _str options_)**  
+**(string-\>yaml-documents _str_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(string-\>yaml-documents _str options_)**  
 
 Parses a YAML stream _str_ containing zero or more documents and returns a list of immutable YAML values, one for each document. The documents of a stream are separated by `---` lines. An empty document, such as `---` followed by another `---`, results in a null value.
 
-**(bytevector->yaml-documents _bvec_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(bytevector->yaml-documents _bvec options_)**  
+**(bytevector-\>yaml-documents _bvec_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(bytevector-\>yaml-documents _bvec options_)**  
 
 Like `string->yaml-documents`, but reads the YAML stream from a bytevector with automatic detection of the encoding.
 
@@ -324,8 +324,8 @@ Like `string->yaml-documents`, but reads the YAML stream from a bytevector with 
 
 Like `string->yaml-documents`, but reads the YAML stream from the file at file path _path_.
 
-**(yaml->string _yaml_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(yaml->string _yaml options_)**  
+**(yaml-\>string _yaml_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(yaml-\>string _yaml options_)**  
 
 Serializes _yaml_ to YAML text. Argument _yaml_ can be a mutable or immutable YAML value, or any Scheme value that can be converted with procedure `yaml`. The text is written in block style by default, unless a node was parsed from flow-style text or has an explicit style; it ends with a newline character. Strings are only quoted if they would be read back as another type. Anchors and tags of the nodes are preserved; tags that follow from the schema are omitted.
 
@@ -336,13 +336,13 @@ Serializes _yaml_ to YAML text. Argument _yaml_ can be a mutable or immutable YA
 ⇒  "[1, 2, 3]\n"
 ```
 
-**(yaml->bytevector _yaml_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(yaml->bytevector _yaml options_)**  
+**(yaml-\>bytevector _yaml_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(yaml-\>bytevector _yaml options_)**  
 
 Like `yaml->string`, but returns the UTF-8 encoded YAML text as a bytevector.
 
-**(yaml-documents->string _docs_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(yaml-documents->string _docs options_)**  
+**(yaml-documents-\>string _docs_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(yaml-documents-\>string _docs options_)**  
 
 Serializes the list of documents _docs_ into a YAML stream. Each element of _docs_ can be a YAML value or any Scheme value that can be converted with procedure `yaml`. Documents are separated by `---` lines.
 
@@ -351,8 +351,8 @@ Serializes the list of documents _docs_ into a YAML stream. Each element of _doc
 ⇒  "1\n--- a\n---\nk: v\n"
 ```
 
-**(yaml-documents->bytevector _docs_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(yaml-documents->bytevector _docs options_)**  
+**(yaml-documents-\>bytevector _docs_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(yaml-documents-\>bytevector _docs options_)**  
 
 Like `yaml-documents->string`, but returns the UTF-8 encoded YAML stream as a bytevector.
 
@@ -500,18 +500,18 @@ Returns the `%TAG` directives of a `document-start` event as an association list
 
 Return the positions where _event_ starts and ends in the parsed YAML text as lists `(line column offset)`. For events not created by parsing, the position is `(1 1 0)`.
 
-**(string->yaml-events _str_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(string->yaml-events _str options_)**  
+**(string-\>yaml-events _str_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(string-\>yaml-events _str options_)**  
 
 Parses the YAML text _str_ and returns the list of all events, from `stream-start` to `stream-end`. Only options relevant for parsing, e.g. `max-depth`, are used.
 
-**(bytevector->yaml-events _bvec_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(bytevector->yaml-events _bvec options_)**  
+**(bytevector-\>yaml-events _bvec_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(bytevector-\>yaml-events _bvec options_)**  
 
 Like `string->yaml-events`, but reads the YAML text from a bytevector with automatic detection of the encoding.
 
-**(yaml-events->string _events_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(yaml-events->string _events options_)**  
+**(yaml-events-\>string _events_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(yaml-events-\>string _events options_)**  
 
 Writes the list of YAML events _events_ as YAML text. The events have to form a valid stream, i.e. they start with `stream-start` and end with `stream-end`, and are properly nested. Formatting options such as `indentation` and `line-width` are used. The following code normalizes the whitespace of YAML text:
 

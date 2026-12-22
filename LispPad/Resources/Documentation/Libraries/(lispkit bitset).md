@@ -88,19 +88,19 @@ Computes the exclusive disjunction of bit sets _bs_, _bs1 ..._ and stores the re
 
 Returns `#t` if the bit sets _bs_, _bs1 ..._ are all equal, i.e. have the same bits set. Otherwise `#f` is returned.
 
-**(bitset<? _bs bs1 ..._)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(bitset\<? _bs bs1 ..._)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
 
 Returns `#t` if _bs_ is a proper subset of _bs1_, and _bs1_ is a proper subset of _bs2_, etc. Otherwise `#f` is returned.
 
-**(bitset>? _bs bs1 ..._)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(bitset\>? _bs bs1 ..._)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
 
 Returns `#t` if _bs_ is a proper superset of _bs1_, and _bs1_ is a proper superset of _bs2_, etc. Otherwise `#f` is returned.
 
-**(bitset<=? _bs bs1 ..._)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(bitset\<=? _bs bs1 ..._)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
 
 Returns `#t` if _bs_ is a subset of _bs1_, and _bs1_ is a subset of _bs2_, etc. Otherwise `#f` is returned.
 
-**(bitset>=? _bs bs1 ..._)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(bitset\>=? _bs bs1 ..._)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
 
 Returns `#t` if _bs_ is a superset of _bs1_, and _bs1_ is a superset of _bs2_, etc. Otherwise `#f` is returned.
 

@@ -694,11 +694,11 @@ Schelog also provides two variants of these set predicates: `%bag-of-1` and `%se
  
 `%/==` is the negation of predicate `%==`. The goal `(%/== E1 E2)` succeeds if `E1` and `E2` are not identical.  
 
-**(%< _E1 E2_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[predicate]</span>  
+**(%\< _E1 E2_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[predicate]</span>  
 
 The goal `(%< E1 E2)` succeeds if `E1` and `E2` are bound to numbers and `E1` is less than `E2`.
 
-**(%<= _E1 E2_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[predicate]</span>  
+**(%\<= _E1 E2_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[predicate]</span>  
 
 The goal `(%<= E1 E2)` succeeds if `E1` and `E2` are bound to numbers and `E1` is less than or equal to `E2`.
 
@@ -718,11 +718,11 @@ The goal `(%=:= E1 E2)` succeeds if `E1` and `E2` are bound to numbers and `E1` 
 
 The goal `(%== E1 E2)` succeeds if `E1` is _identical_ to `E2`. They should be structurally equal. If containing logic variables, they should have the same variables in the same position. Unlike a `%=`-call, this goal will not bind any logic variables.
 
-**(%> _E1 E2_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[predicate]</span>  
+**(%\> _E1 E2_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[predicate]</span>  
 
 The goal `(%> E1 E2)` succeeds if `E1` and `E2` are bound to numbers and `E1` is greater than `E2`.
 
-**(%>= _E1 E2_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[predicate]</span>  
+**(%\>= _E1 E2_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[predicate]</span>  
 
 The goal `(%>= E1 E2)` succeeds if `E1` and `E2` are bound to numbers and `E1` is greater than or equal to `E2`.
 

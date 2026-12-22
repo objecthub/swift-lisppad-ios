@@ -96,8 +96,8 @@ Returns a new data frame with the given _columns_. _columns_ is an association l
   ⇒  ((1.0) (2.0))
 ```
 
-**(rows->data-frame _names rows_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(rows->data-frame _names rows types_)**  
+**(rows-\>data-frame _names rows_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(rows-\>data-frame _names rows types_)**  
 
 Returns a new data frame with columns named _names_ and the given _rows_. _rows_ is a list of rows, each being a list or vector of values, one for each column. _types_ is an association list mapping column names to column types; the types of columns not listed in _types_ are inferred from their values.
 
@@ -110,8 +110,8 @@ Returns a new data frame with columns named _names_ and the given _rows_. _rows_
 
 ## Reading and writing CSV
 
-**(csv->data-frame _str_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(csv->data-frame _str options_)**  
+**(csv-\>data-frame _str_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(csv-\>data-frame _str options_)**  
 
 Parses CSV data and returns a data frame. _str_ is either a string or a bytevector containing UTF-8 encoded text. The types of the columns are inferred from the data, unless they are specified via option `types`. _options_ is an association list supporting the following options:
 
@@ -141,8 +141,8 @@ Parses CSV data and returns a data frame. _str_ is either a string or a bytevect
 
 Reads the CSV file at _path_ and returns a data frame. _options_ are the same as for `csv->data-frame`.
 
-**(data-frame->csv _df_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(data-frame->csv _df options_)**  
+**(data-frame-\>csv _df_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(data-frame-\>csv _df options_)**  
 
 Returns data frame _df_ in CSV format as a string. _options_ is an association list supporting the following options:
 
@@ -170,8 +170,8 @@ Writes data frame _df_ in CSV format to the file at _path_. _options_ are the sa
 
 JSON data representing data frames consists of an array of objects. Each object corresponds to a row and maps column names to values.
 
-**(json->data-frame _str_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(json->data-frame _str options_)**  
+**(json-\>data-frame _str_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(json-\>data-frame _str options_)**  
 
 Parses JSON data and returns a data frame. _str_ is either a string or a bytevector containing UTF-8 encoded text. The columns of the resulting data frame are sorted by name. The types of the columns are inferred from the data, unless they are specified via option `types`; booleans are inferred to be integers (0 and 1), so boolean columns need to be declared explicitly. _options_ is an association list supporting the following options:
 
@@ -190,8 +190,8 @@ Parses JSON data and returns a data frame. _str_ is either a string or a bytevec
 
 Reads the JSON file at _path_ and returns a data frame. _options_ are the same as for `json->data-frame`.
 
-**(data-frame->json _df_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(data-frame->json _df options_)**  
+**(data-frame-\>json _df_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(data-frame-\>json _df options_)**  
 
 Returns data frame _df_ in JSON format as a string. Missing values are represented by `null`. _options_ is an association list supporting the following options:
 
@@ -215,8 +215,8 @@ Writes data frame _df_ in JSON format to the file at _path_. _options_ are the s
 
 Besides `data-frame->string`, which uses the table format of the TabularData framework, procedure `data-frame->text-table` of library `(lispkit text-table)` turns data frames into text tables, which support more layout options, e.g. different separators and edges, custom alignment and formatting of columns, and multi-line cells.
 
-**(data-frame->string _df_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
-**(data-frame->string _df options_)**  
+**(data-frame-\>string _df_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(data-frame-\>string _df options_)**  
 
 Returns a string representing data frame _df_ as a table (see the example at the beginning). Numbers and dates are formatted according to the current locale. _options_ is an association list supporting the following options:
 
@@ -290,11 +290,11 @@ Returns a list of the distinct values of column _name_ of data frame _df_ in the
 
 Returns the values of row _row_ of data frame _df_ as a list.
 
-**(data-frame->rows _df_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(data-frame-\>rows _df_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
 
 Returns the rows of data frame _df_ as a list of lists of values.
 
-**(data-frame->columns _df_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(data-frame-\>columns _df_)** &nbsp;&nbsp;&nbsp; <span style="float:right;text-align:rigth;">[procedure]</span>  
 
 Returns the columns of data frame _df_ as an association list mapping column names to vectors of values.
 

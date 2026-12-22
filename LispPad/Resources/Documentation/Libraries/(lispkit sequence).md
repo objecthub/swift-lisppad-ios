@@ -411,11 +411,11 @@ Returns `#t` if _obj_ can be used as a sequence; otherwise `#f` is returned.
 (sequence? 'a)      ⇒  #f
 ```
 
-**(sequence->list _seq_)** <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(sequence-\>list _seq_)** <span style="float:right;text-align:rigth;">[procedure]</span>  
 
 Returns a list of the elements of _seq_. Sequences with more than one value per element are not supported by this procedure.
 
-**(sequence->stream _seq_)** <span style="float:right;text-align:rigth;">[procedure]</span>  
+**(sequence-\>stream _seq_)** <span style="float:right;text-align:rigth;">[procedure]</span>  
 
 Returns a stream (see library `(lispkit stream)`) with the elements of _seq_. It is the counterpart of `in-stream`. The elements are produced on demand: the sequence is advanced only when the corresponding element of the stream is forced, and each element is produced exactly once, no matter how often the stream is traversed. Thus, `sequence->stream` also works for infinite sequences, and for sequences with side effects, such as `in-producer` or `in-lines`. If _seq_ is already a stream, it is returned unchanged. Sequences with more than one value per element are not supported by this procedure.
 
