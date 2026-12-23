@@ -272,7 +272,7 @@ final class UserSettings: ObservableObject {
     }
   }
   
-  /// Show completions of Scheme names in the console while typing?
+  /// Show completions of Scheme names in the console while typing? This is off by default.
   @Published var consoleSuggestCompletions: Bool {
     didSet {
       UserDefaults.standard.set(self.consoleSuggestCompletions,
@@ -379,7 +379,7 @@ final class UserSettings: ObservableObject {
     }
   }
   
-  /// Show completions of Scheme names in the editor while typing?
+  /// Show completions of Scheme names in the editor while typing? This is off by default.
   @Published var editorSuggestCompletions: Bool {
     didSet {
       UserDefaults.standard.set(self.editorSuggestCompletions,
@@ -740,7 +740,7 @@ final class UserSettings: ObservableObject {
     self.consoleExtendedKeyboard = UserDefaults.standard.boolean(forKey:
                                                                   Self.consoleExtendedKeyboardKey)
     self.consoleSuggestCompletions = UserDefaults.standard.boolean(
-      forKey: Self.consoleSuggestCompletionsKey, true)
+      forKey: Self.consoleSuggestCompletionsKey, false)
     self.consoleExecOnReturn = UserDefaults.standard.boolean(forKey: Self.consoleExecOnReturnKey,
                                                              false)
     self.consoleAutoIndent = UserDefaults.standard.boolean(forKey: Self.consoleAutoIndentKey)
@@ -767,7 +767,7 @@ final class UserSettings: ObservableObject {
       forKey: Self.searchRegularExpressionKey, false)
     self.extendedKeyboard = UserDefaults.standard.boolean(forKey: Self.extendedKeyboardKey)
     self.editorSuggestCompletions = UserDefaults.standard.boolean(
-      forKey: Self.editorSuggestCompletionsKey, true)
+      forKey: Self.editorSuggestCompletionsKey, false)
     self.rememberLastEditedFile = UserDefaults.standard.boolean(forKey:
                                                                   Self.rememberLastEditedFileKey)
     self.maxRecentFiles = UserDefaults.standard.int(forKey: Self.maxRecentFilesKey, 10)
