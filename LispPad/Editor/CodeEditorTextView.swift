@@ -45,6 +45,36 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
   /// program in the text.
   var externalDefinitionHelp: ((String) -> DefinitionHelp?)? = nil
 
+  /// Returns the completions of a name typed in the console from the bindings of the session.
+  /// Without this, names are completed with the definitions of the program in the text.
+  var externalCompletions: ((String) -> [CompletionItem])? = nil
+
+  /// The popup listing the completions of the name in front of the cursor
+  private(set) lazy var completionPopup: CompletionPopup = {
+    let popup = CompletionPopup()
+    popup.textView = self
+    return popup
+  }()
+
+  /// The strip listing the completions of the name in front of the cursor above the keyboard
+  private(set) lazy var completionStrip: CompletionStrip = {
+    let strip = CompletionStrip()
+    strip.textView = self
+    return strip
+  }()
+
+  /// The space at the bottom of the text taken by the completion strip; the editor adds it to
+  /// the inset at the bottom of its content
+  private(set) var completionStripInset: CGFloat = 0
+
+  /// Called when the completion strip is shown (with its height) or hidden (with 0). The
+  /// console moves its input line up while the strip is shown. The second parameter is true if
+  /// the strip is hidden because the keyboard is going away.
+  var onCompletionStripChange: ((CGFloat, Bool) -> Void)? = nil
+
+  /// The size of the text view when the Complete key was last updated
+  private var completeKeySize: CGSize = .zero
+
   /// The top-level definitions of the program in the text, together with the generation of the
   /// text for which they were determined
   private var cachedDefinitions: (generation: Int, definitions: [SchemeDefinition])? = nil
@@ -321,6 +351,18 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
                                            selector: #selector(hardwareKeyboardChanged),
                                            name: .GCKeyboardDidDisconnect,
                                            object: nil)
+    // The room for completions depends on the keyboard
+    _ = CompletionRoom.shared
+    NotificationCenter.default.addObserver(self,
+                                           selector: #selector(keyboardFrameChanged),
+                                           name: CompletionRoom.keyboardChanged,
+                                           object: nil)
+  }
+
+  @objc private func keyboardFrameChanged(_ notification: Notification) {
+    DispatchQueue.main.async { [weak self] in
+      self?.updateCompleteKey()
+    }
   }
 
   @objc private func hardwareKeyboardChanged(_ notification: Notification) {
@@ -329,6 +371,14 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
     DispatchQueue.main.async { [weak self] in
       if let self {
         self.keyboard.setup(for: self)
+        // Without a hardware keyboard, the popup is not used on small screens, and with a
+        // hardware keyboard, the strip is not used
+        if self.usesCompletionPopup {
+          self.completionStrip.hide()
+        } else {
+          self.completionPopup.hide()
+        }
+        self.updateCompleteKey()
       }
     }
   }
@@ -347,7 +397,22 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
   */
   
   override var keyCommands: [UIKeyCommand]? {
-    if self.customReturn() {
+    if self.completionPopup.isVisible {
+      // The keys for choosing a completion take precedence over the keys of the text view,
+      // also over Return executing the input of the console
+      return self.completionKeyCommands + (super.keyCommands ?? [])
+    } else if self.completesNames && self.usesCompletionPopup {
+      // Tab shows the completions of a partially typed name or inserts a tab
+      let tab = UIKeyCommand(input: "\t", modifierFlags: [], action: #selector(handleTab))
+      tab.wantsPriorityOverSystemBehavior = true
+      if self.customReturn() {
+        return (super.keyCommands ?? []) + [
+          tab,
+          UIKeyCommand(input: "\r", modifierFlags: [], action: #selector(handleReturn))
+        ]
+      }
+      return (super.keyCommands ?? []) + [tab]
+    } else if self.customReturn() {
       if let commands = super.keyCommands {
         return commands + [
           UIKeyCommand(input: "\r", 
@@ -366,6 +431,69 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
     }
   }
   
+  override func insertText(_ text: String) {
+    super.insertText(text)
+    self.completionPopup.textTyped(text)
+    self.completionStrip.textTyped(text)
+  }
+
+  override func deleteBackward() {
+    super.deleteBackward()
+    self.completionPopup.textTyped("")
+  }
+
+  override var contentOffset: CGPoint {
+    didSet {
+      if self.contentOffset != oldValue {
+        self.completionPopup.layoutDidChange()
+      }
+    }
+  }
+
+  override func layoutSubviews() {
+    super.layoutSubviews()
+    self.completionPopup.layoutDidChange()
+    self.completionStrip.layoutDidChange()
+    if self.bounds.size != self.completeKeySize {
+      self.completeKeySize = self.bounds.size
+      self.updateCompleteKey()
+    }
+  }
+
+  @discardableResult
+  override func becomeFirstResponder() -> Bool {
+    let became = super.becomeFirstResponder()
+    if became {
+      DispatchQueue.main.async { [weak self] in
+        self?.updateCompleteKey()
+      }
+      // If only the extended keyboard is shown, there might be no notification once it is in
+      // its place
+      DispatchQueue.main.asyncAfter(deadline: .now() + 0.5) { [weak self] in
+        self?.updateCompleteKey()
+      }
+    }
+    return became
+  }
+
+  @discardableResult
+  override func resignFirstResponder() -> Bool {
+    let resigned = super.resignFirstResponder()
+    if resigned {
+      self.completionPopup.textViewDidResign()
+      self.completionStrip.textViewDidResign()
+    }
+    return resigned
+  }
+
+  override func didMoveToWindow() {
+    super.didMoveToWindow()
+    if self.window == nil {
+      self.completionPopup.textViewDidResign()
+      self.completionStrip.textViewDidResign()
+    }
+  }
+
   @objc private func handleReturn() {
     if let action = self.returnAction {
       self.textStorage.removeAttribute(.backgroundColor,
@@ -423,8 +551,11 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
 
   @objc func keyboardButtonPressed(_ sender: UIButton) {
     switch sender.tag {
+      case KeyTag.complete.rawValue:
+        self.requestCompletions()
       case KeyTag.toggleKeyboard.rawValue:
         self.keyboard.toggleKeyboard(for: self)
+        self.updateCompleteKey()
       case KeyTag.dash.rawValue:
         self.insertText("-")
       case KeyTag.times.rawValue:
@@ -542,6 +673,16 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
     if let editMenu {
       actions.append(editMenu)
     }
+    if self.selectedRange.length == 0,
+       self.completesNames,
+       !self.completionStrip.isVisible,
+       self.hasRoomForCompletions,
+       self.lispCompletions(explicitly: true) != nil {
+      actions.append(UIAction(title: "Complete",
+                              image: UIImage(systemName: "arrow.right.to.line")) { [weak self] _ in
+        self?.requestCompletions()
+      })
+    }
     if self.defineAction != nil,
        let name = self.selectedName(),
        self.textStorageDelegate.docManager.hasDocumentation(for: name) ||
@@ -586,6 +727,8 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
                                 for: name, definition: self.definitionHelp(for: name)) else {
       return
     }
+    self.completionStrip.documentationWillShow()
+    self.completionPopup.hide()
     action(documentation)
   }
 
@@ -654,5 +797,251 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
         delegate.selectedRange = selRange
       }
     }
+  }
+}
+
+///
+/// Completing names
+///
+extension CodeEditorTextView {
+
+  /// Are names completed in this text view? Only names in Scheme code are completed.
+  var completesNames: Bool {
+    return self.textStorageDelegate.console || self.textStorageDelegate.editorType == .scheme
+  }
+
+  /// Are completions shown with the popup? Otherwise, they are shown with the strip above the
+  /// keyboard.
+  var usesCompletionPopup: Bool {
+    return CompletionPopup.isUsed(for: self)
+  }
+
+  /// Is there enough room for showing completions next to the text?
+  var hasRoomForCompletions: Bool {
+    let popup = self.usesCompletionPopup
+    return CompletionRoom.suffices(for: self,
+                                   popup: popup,
+                                   stripShown: !popup && self.completionStrip.isVisible)
+  }
+
+  /// Shows the completions of the name in front of the cursor, e.g. for the Complete key or the
+  /// Complete item of the edit menu. If they are shown already, they are closed.
+  func requestCompletions() {
+    if self.usesCompletionPopup {
+      self.completionStrip.hide()
+      if self.completionPopup.isVisible {
+        self.completionPopup.dismiss()
+      } else {
+        self.completionPopup.show(explicitly: true)
+      }
+    } else {
+      self.completionPopup.hide()
+      if self.completionStrip.isVisible {
+        self.completionStrip.dismiss()
+      } else {
+        self.completionStrip.show(explicitly: true)
+      }
+    }
+  }
+
+  /// Called after the text changed.
+  func completionTextDidChange() {
+    self.completionPopup.textDidChange()
+    self.completionStrip.textDidChange()
+  }
+
+  /// Called after the selection changed.
+  func completionSelectionDidChange() {
+    self.completionPopup.selectionDidChange()
+    self.completionStrip.selectionDidChange()
+  }
+
+  /// Called when the completion strip is shown (with its height) or hidden (with 0). The text
+  /// of an editor gets an inset at the bottom, so that the cursor does not end up behind the
+  /// strip.
+  func completionStripDidChange(height: CGFloat, withKeyboard: Bool = false) {
+    if let onChange = self.onCompletionStripChange {
+      onChange(height, withKeyboard)
+    } else if !self.textStorageDelegate.console {
+      let delta = height - self.completionStripInset
+      self.completionStripInset = height
+      var inset = self.contentInset
+      inset.bottom = max(0, inset.bottom + delta)
+      self.contentInset = inset
+      self.verticalScrollIndicatorInsets.bottom = inset.bottom
+      if delta > 0 {
+        self.scrollRangeToVisible(self.selectedRange)
+      }
+    }
+    self.updateCompleteKey()
+  }
+
+  /// Returns the action showing the documentation of `name`, or `nil` if there is none.
+  func documentationAction(for name: String) -> (() -> Void)? {
+    guard self.defineAction != nil,
+          self.textStorageDelegate.docManager.hasDocumentation(for: name) ||
+            self.definitionHelp(for: name) != nil else {
+      return nil
+    }
+    return { [weak self] in
+      // The documentation is shown below the completions otherwise
+      self?.completionStrip.documentationWillShow()
+      self?.completionPopup.hide()
+      guard let self, let action = self.defineAction,
+            let documentation = self.textStorageDelegate.docManager.documentation(
+                                  for: name, definition: self.definitionHelp(for: name)) else {
+        return
+      }
+      action(documentation)
+    }
+  }
+
+  /// Dims the Complete key of the extended keyboard if there is not enough room for showing
+  /// completions.
+  func updateCompleteKey() {
+    guard self.isFirstResponder else {
+      return
+    }
+    self.keyboard.setCompleteKey(enabled: self.completesNames && self.hasRoomForCompletions,
+                                 for: self)
+  }
+
+  /// Are completions shown automatically while typing a name?
+  var suggestsCompletions: Bool {
+    return self.completesNames &&
+           (self.textStorageDelegate.console ? UserSettings.standard.consoleSuggestCompletions
+                                             : UserSettings.standard.editorSuggestCompletions)
+  }
+
+  /// Returns the completions of the name in front of the cursor, or `nil` if there are none.
+  /// There are only completions if at least one character of the name was typed; unless
+  /// `explicitly` is true, at least two, and there are none if the name is the only completion
+  /// of itself. Names in strings and comments are not completed.
+  func lispCompletions(explicitly: Bool) -> LispCompletions? {
+    guard self.completesNames, self.markedTextRange == nil else {
+      return nil
+    }
+    let selection = self.selectedRange
+    let cursor = selection.location
+    let str = self.textStorage.string as NSString
+    guard selection.length == 0, cursor <= str.length else {
+      return nil
+    }
+    let range = TextFormatter.nameRange(in: str, at: cursor, moveRight: false)
+    guard range.length > 1 || (explicitly && range.length > 0),
+          range.location + range.length == cursor else {
+      return nil
+    }
+    // The name must end at the cursor
+    if cursor < str.length && !TextFormatter.isNameDelimiter(str.character(at: cursor)) {
+      return nil
+    }
+    // Names in strings and comments are not completed
+    if TextFormatter.lexicalContext(before: range.location + 1, in: self) != .code {
+      return nil
+    }
+    let prefix = str.substring(with: range)
+    let local: [CompletionItem]
+    if let external = self.externalCompletions {
+      local = external(prefix)
+    } else {
+      local = self.programDefinitions().compactMap { definition in
+        // The name being typed is not a completion
+        guard definition.range.location != range.location,
+              definition.name.hasPrefix(prefix) else {
+          return nil
+        }
+        return CompletionItem(name: definition.name,
+                              kind: definition.kind,
+                              signature: definition.signature,
+                              documentation: definition.documentation.map {
+                                Docstring.summary($0, limit: 400)
+                              },
+                              source: .program)
+      }
+    }
+    let docManager = self.textStorageDelegate.docManager
+    let items = LispCompletions.merge(prefix: prefix,
+                                      local: local,
+                                      documented: docManager.completion(for: prefix),
+                                      describe: { docManager.completionItem(for: $0) })
+    // A fully typed name is not a completion of itself unless there are other completions
+    guard !items.isEmpty,
+          explicitly || items.count > 1 || items[0].name != prefix else {
+      return nil
+    }
+    return LispCompletions(range: range, prefix: prefix, items: items)
+  }
+
+  /// Replaces the text in `range` with `name` like typing it, so that it can be undone.
+  func replace(_ range: NSRange, with name: String) {
+    guard let start = self.position(from: self.beginningOfDocument, offset: range.location),
+          let end = self.position(from: start, offset: range.length),
+          let textRange = self.textRange(from: start, to: end),
+          self.delegate?.textView?(self, shouldChangeTextIn: range,
+                                   replacementText: name) ?? true else {
+      return
+    }
+    self.replace(textRange, withText: name)
+    self.undoManager?.setActionName("Completion")
+    if let delegate = self.delegate as? ConsoleEditorTextViewDelegate {
+      delegate.text = self.textStorage.string
+      delegate.selectedRange = self.selectedRange
+    }
+  }
+
+  /// The keys for choosing a completion while the popup is shown
+  fileprivate var completionKeyCommands: [UIKeyCommand] {
+    let commands = [
+      UIKeyCommand(input: UIKeyCommand.inputUpArrow, modifierFlags: [],
+                   action: #selector(selectPreviousCompletion)),
+      UIKeyCommand(input: UIKeyCommand.inputDownArrow, modifierFlags: [],
+                   action: #selector(selectNextCompletion)),
+      UIKeyCommand(input: UIKeyCommand.inputPageUp, modifierFlags: [],
+                   action: #selector(selectCompletionPageUp)),
+      UIKeyCommand(input: UIKeyCommand.inputPageDown, modifierFlags: [],
+                   action: #selector(selectCompletionPageDown)),
+      UIKeyCommand(input: "\r", modifierFlags: [], action: #selector(acceptCompletion)),
+      UIKeyCommand(input: UIKeyCommand.inputEscape, modifierFlags: [],
+                   action: #selector(dismissCompletions)),
+      UIKeyCommand(input: "\t", modifierFlags: [], action: #selector(handleTab))
+    ]
+    for command in commands {
+      command.wantsPriorityOverSystemBehavior = true
+    }
+    return commands
+  }
+
+  /// Tab shows the completions of a partially typed name. If there are none, or if the
+  /// completions are already shown, it inserts a tab.
+  @objc fileprivate func handleTab() {
+    if self.completionPopup.isVisible || !self.completionPopup.show(explicitly: true) {
+      self.completionPopup.hide()
+      self.insertText("\t")
+    }
+  }
+
+  @objc fileprivate func selectPreviousCompletion() {
+    self.completionPopup.moveSelection(by: -1)
+  }
+
+  @objc fileprivate func selectNextCompletion() {
+    self.completionPopup.moveSelection(by: 1)
+  }
+
+  @objc fileprivate func selectCompletionPageUp() {
+    self.completionPopup.moveSelection(clampedBy: -(self.completionPopup.model.visibleRows - 1))
+  }
+
+  @objc fileprivate func selectCompletionPageDown() {
+    self.completionPopup.moveSelection(clampedBy: self.completionPopup.model.visibleRows - 1)
+  }
+
+  @objc fileprivate func acceptCompletion() {
+    self.completionPopup.accept()
+  }
+
+  @objc fileprivate func dismissCompletions() {
+    self.completionPopup.dismiss()
   }
 }

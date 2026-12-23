@@ -722,6 +722,68 @@ final class Interpreter: ContextDelegate, ObservableObject {
     return Docstring.normalized(doc)
   }
 
+  /// Returns the completions for the bindings of the session starting with `prefix`, at most
+  /// `LispCompletions.maxItems`. While the interpreter is ready, the kinds and documentation
+  /// strings of the bindings are read from the environment; while it is evaluating something,
+  /// the environment must not be read, and the kinds are taken from the library documentation.
+  /// This needs to be called on the main thread.
+  func sessionCompletions(withPrefix prefix: String,
+                          docManager: DocumentationManager) -> [CompletionItem] {
+    guard !prefix.isEmpty else {
+      return []
+    }
+    let bindings = self.envManager.bindings
+    // The bindings are sorted: find the first one starting with `prefix`
+    var lo = 0
+    var hi = bindings.count
+    while lo < hi {
+      let mid = (lo + hi) / 2
+      if bindings[mid].identifier < prefix {
+        lo = mid + 1
+      } else {
+        hi = mid
+      }
+    }
+    let environment = self.isReady ? self.context?.environment : nil
+    var items: [CompletionItem] = []
+    var i = lo
+    while i < bindings.count && items.count < LispCompletions.maxItems {
+      let symbol = bindings[i]
+      let name = symbol.identifier
+      guard name.hasPrefix(prefix) else {
+        break
+      }
+      if let environment {
+        var kind = CompletionKind.variable
+        switch environment[symbol] {
+          case .some(.procedure(_)):
+            kind = .procedure
+          case .some(.special(_)):
+            kind = .syntax
+          case .some(.record(let record)):
+            if case .recordType = record.kind {
+              kind = .type
+            }
+          default:
+            break
+        }
+        let documentation = environment.documentation(symbol)
+                                       .flatMap(Docstring.normalized)
+                                       .map { Docstring.summary($0, limit: 400) }
+        items.append(CompletionItem(name: name,
+                                    kind: kind,
+                                    documentation: documentation,
+                                    source: .session))
+      } else {
+        items.append(CompletionItem(name: name,
+                                    kind: docManager.completionItem(for: name)?.kind ?? .variable,
+                                    source: .session))
+      }
+      i += 1
+    }
+    return items
+  }
+
   /// Returns the quick help for a binding of the session that has a documentation string, or
   /// `nil` if there is none. This needs to be called on the main thread.
   func definitionHelp(for name: String) -> DefinitionHelp? {

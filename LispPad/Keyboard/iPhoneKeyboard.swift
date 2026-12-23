@@ -32,6 +32,11 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
   }
 
   static let buttonSpace = CGFloat(5)
+  static let buttonWidth = CGFloat(31)
+
+  /// The space between keys and the width of keys if the regular ones do not fit on the screen
+  static let compactButtonSpace = CGFloat(4)
+  static let compactButtonWidth = CGFloat(29)
 
   /// How far the accessory bar's glass background extends below the button row, into the
   /// otherwise-unblurred seam above the system keyboard's own (top-rounded) glass background.
@@ -54,12 +59,115 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
   private var accessoryView: UIView?
   private var accessoryStack: UIStackView?
 
+  /// The text views that were set up with an extended keyboard
+  private static let textViews = NSHashTable<CodeEditorTextView>.weakObjects()
+
   init(console: Bool, editorType: FileExtensions.EditorType) {
     self.console = console
     self.editorType = editorType
   }
 
+  /// Returns the height of the extended keyboard if the user is dragging the keyboard down,
+  /// and 0 otherwise. `bottom` is the bottom edge, in window coordinates, of a view that avoids
+  /// the keyboard. The end of a drag only counts once this edge has moved to where it belongs
+  /// with the keyboard shown or hidden: there can be layout passes in between.
+  ///
+  /// While the keyboard is being dragged, the system does not include the accessory view in the
+  /// area covered by the keyboard: views avoiding the keyboard end up behind it. There are no
+  /// keyboard notifications before the keyboard is released, so that the last known frame is
+  /// the one from before the drag.
+  static func heightWhileDragged(bottom: CGFloat) -> CGFloat {
+    guard let textView = Self.textViews.allObjects.first(where: { $0.isFirstResponder }),
+          let window = textView.window,
+          let accessory = textView.inputAccessoryView, accessory.window != nil,
+          CompletionRoom.keyboardCoversBottom(of: window),
+          let keyboardTop = CompletionRoom.keyboardTop(in: window),
+          bottom > keyboardTop + 1.0 else {
+      Self.keyboardWasDragged = false
+      return 0.0
+    }
+    if Self.isDraggingKeyboard(in: window) {
+      Self.keyboardWasDragged = true
+    } else if Self.keyboardWasDragged {
+      let hiddenInset = max(window.safeAreaInsets.bottom, accessory.bounds.height)
+      Self.keyboardWasDragged = bottom < window.bounds.maxY - hiddenInset - 1.0
+    }
+    return Self.keyboardWasDragged ? accessory.bounds.height : 0.0
+  }
+
+  /// Is the keyboard still where the user has dragged it to?
+  private static var keyboardWasDragged = false
+
+  /// Returns how much too high the system places the bottom edge of a view that avoids the
+  /// keyboard while the keyboard is being hidden. `bottom` is this edge in window coordinates.
+  ///
+  /// Until the keyboard is gone, the system reserves the height of the accessory view at the
+  /// bottom of the window, instead of just the bottom safe area.
+  static func excessInsetWhileHiding(bottom: CGFloat) -> CGFloat {
+    guard let textView = Self.textViews.allObjects.first(where: {
+                           $0.window != nil && $0.inputAccessoryView != nil }),
+          let window = textView.window,
+          let accessory = textView.inputAccessoryView,
+          abs(window.bounds.maxY - accessory.bounds.height - bottom) < 1.0 else {
+      return 0.0
+    }
+    return max(0.0, window.bounds.maxY - window.safeAreaInsets.bottom - bottom)
+  }
+
+  /// Posted when the finger that was dragging the keyboard is lifted
+  static let dragEnded = Notification.Name("iPhoneKeyboard.dragEnded")
+
+  /// The scroll view with which the keyboard was dragged last
+  private static weak var draggingScrollView: UIScrollView? = nil {
+    didSet {
+      if self.draggingScrollView !== oldValue {
+        let action = #selector(DragObserver.panned(_:))
+        oldValue?.panGestureRecognizer.removeTarget(DragObserver.shared, action: action)
+        self.draggingScrollView?.panGestureRecognizer.addTarget(DragObserver.shared, action: action)
+      }
+    }
+  }
+
+  /// Notices the end of a drag
+  private final class DragObserver: NSObject {
+    static let shared = DragObserver()
+
+    @objc func panned(_ recognizer: UIPanGestureRecognizer) {
+      switch recognizer.state {
+        case .ended, .cancelled, .failed:
+          NotificationCenter.default.post(name: iPhoneKeyboard.dragEnded, object: nil)
+        default:
+          break
+      }
+    }
+  }
+
+  /// Is there a finger dragging a scroll view that dismisses the keyboard interactively? This
+  /// tells apart a drag from the keyboard being hidden: when it is hidden, views avoiding the
+  /// keyboard move before there is a notification.
+  static func isDraggingKeyboard(in window: UIWindow) -> Bool {
+    func isDragging(_ scrollView: UIScrollView) -> Bool {
+      let state = scrollView.panGestureRecognizer.state
+      let mode = scrollView.keyboardDismissMode
+      return (mode == .interactive || mode == .interactiveWithAccessory) &&
+             (state == .began || state == .changed)
+    }
+    if let scrollView = Self.draggingScrollView, isDragging(scrollView) {
+      return true
+    }
+    var views: [UIView] = [window]
+    while let view = views.popLast() {
+      if let scrollView = view as? UIScrollView, isDragging(scrollView) {
+        Self.draggingScrollView = scrollView
+        return true
+      }
+      views.append(contentsOf: view.subviews)
+    }
+    return false
+  }
+
   func setup(for textView: CodeEditorTextView) {
+    Self.textViews.add(textView)
     if self.shouldUseExtendedKeyboard {
       let currentEditorType = self.currentEditorType(for: textView)
       if textView.inputAccessoryView == nil {
@@ -152,6 +260,14 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
     }
     let items: [UIView]
     if self.editorType == .scheme {
+      // The Complete key is shown next to the key toggling the cursor keys in both key sets
+      let complete = self.iconButton("arrow.right.to.line", tag: .complete, to: textView)
+      let close = self.iconButton("keyboard.chevron.compact.down",
+                                  pressed: "keyboard",
+                                  dark: true,
+                                  inset: false,
+                                  tag: .dismissKeyboard,
+                                  to: textView)
       if self.showingCursorKeys {
         let indent = self.iconButton("increase.indent", tag: .indent, to: textView)
         let undent = self.iconButton("decrease.indent", tag: .undent, to: textView)
@@ -167,23 +283,10 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
                                         inset: false,
                                         tag: .toggleKeyboard,
                                         to: textView)
-        let close = self.iconButton("keyboard.chevron.compact.down",
-                                    pressed: "keyboard",
-                                    dark: true,
-                                    inset: false,
-                                    tag: .dismissKeyboard,
-                                    to: textView)
-        items = [self.fixedSpace(),
-                 indent, self.fixedSpace(),
-                 undent, self.fixedSpace(),
-                 comment, self.fixedSpace(),
-                 uncomment, self.fixedSpace(),
-                 cursorLeft, self.fixedSpace(),
-                 cursorRight, self.fixedSpace(),
-                 cursorUp, self.fixedSpace(),
-                 cursorDown, self.flexibleSpace(),
-                 cursorNav, self.fixedSpace(),
-                 close, self.fixedSpace()]
+        items = self.row([indent, undent, comment, uncomment,
+                          cursorLeft, cursorRight, cursorUp, cursorDown],
+                         trailing: [complete, cursorNav, close],
+                         width: smallestSize)
       } else {
         let dash = self.textButton("–", tag: .dash, to: textView)
         let times = self.textButton("*", tag: .times, to: textView)
@@ -201,34 +304,15 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
                                         inset: false,
                                         tag: .toggleKeyboard,
                                         to: textView)
-        let close = self.iconButton("keyboard.chevron.compact.down",
-                                    pressed: "keyboard",
-                                    dark: true,
-                                    inset: false,
-                                    tag: .dismissKeyboard,
-                                    to: textView)
-        var leading: [UIView] = [
-          self.fixedSpace(),
-          dash, self.fixedSpace(),
-          times, self.fixedSpace(),
-          quote, self.fixedSpace(),
-          doubleQuote, self.fixedSpace(),
-          parenLeft, self.fixedSpace(),
-          parenRight, self.fixedSpace(),
-          equals, self.fixedSpace(),
-        ]
+        var leading = [dash, times, quote, doubleQuote, parenLeft, parenRight, equals]
         if kbd == .large {
           leading.append(hash)
-          leading.append(self.fixedSpace())
         }
         if kbd == .large || kbd == .medium {
           leading.append(exclamation)
-          leading.append(self.fixedSpace())
         }
-        items = leading +
-                [question, self.flexibleSpace(),
-                 cursorNav, self.fixedSpace(),
-                 close, self.fixedSpace()]
+        leading.append(question)
+        items = self.row(leading, trailing: [complete, cursorNav, close], width: smallestSize)
       }
     } else if self.showingCursorKeys {
       let undo = self.iconButton("arrow.uturn.backward", tag: .undo, to: textView)
@@ -311,6 +395,36 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
     return items
   }
 
+  /// Arranges keys in a row: the `leading` keys from the left, and the `trailing` keys at the
+  /// right. If the keys do not fit into `width` with the regular key widths and spacing, the
+  /// regular keys get narrower, and the space between keys gets smaller.
+  private func row(_ leading: [UIButton], trailing: [UIButton], width: CGFloat) -> [UIView] {
+    let keys = leading + trailing
+    let widthConstraints = keys.map { key in
+      key.constraints.first { $0.firstAttribute == .width && $0.secondItem == nil }
+    }
+    let keyWidths = widthConstraints.map { $0?.constant ?? 31 }
+    var space = Self.buttonSpace
+    if Self.buttonSpace + keyWidths.reduce(0, { $0 + $1 + Self.buttonSpace }) > width - 2 {
+      space = Self.compactButtonSpace
+      for constraint in widthConstraints {
+        if let constraint, constraint.constant == Self.buttonWidth {
+          constraint.constant = Self.compactButtonWidth
+        }
+      }
+    }
+    var items: [UIView] = [self.fixedSpace(space)]
+    for (i, key) in leading.enumerated() {
+      items.append(key)
+      items.append(i == leading.count - 1 ? self.flexibleSpace() : self.fixedSpace(space))
+    }
+    for key in trailing {
+      items.append(key)
+      items.append(self.fixedSpace(space))
+    }
+    return items
+  }
+
   private func fixedSpace(_ width: CGFloat = iPhoneKeyboard.buttonSpace) -> UIView {
     let spacer = UIView()
     spacer.translatesAutoresizingMaskIntoConstraints = false
@@ -334,7 +448,7 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
     let button = UIButton(type: .roundedRect)
     button.tag = tag.rawValue
     button.heightAnchor.constraint(equalToConstant: 32).isActive = true
-    button.widthAnchor.constraint(equalToConstant: 31).isActive = true
+    button.widthAnchor.constraint(equalToConstant: Self.buttonWidth).isActive = true
     button.setTitle(title, for: .normal)
     button.setTitleColor(.label, for: .normal)
     button.setTitleColor(UIColor(named: "KeyHighlightColor"), for: .highlighted)
@@ -354,7 +468,7 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
     button.tag = tag.rawValue
     if inset {
       button.heightAnchor.constraint(equalToConstant: 32).isActive = true
-      button.widthAnchor.constraint(equalToConstant: 31).isActive = true
+      button.widthAnchor.constraint(equalToConstant: Self.buttonWidth).isActive = true
       button.setImage(UIImage(systemName: name, withConfiguration: imgConfig)!, for: .normal)
       if let hl {
         button.setImage(UIImage(systemName: hl, withConfiguration: imgConfig)!, for: .highlighted)

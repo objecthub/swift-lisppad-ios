@@ -70,6 +70,7 @@ class EditorTextViewDelegate: NSObject, UITextViewDelegate {
     }
     self.lastSelectedRange = textView.selectedRange
     (textView as? CodeEditorTextView)?.scheduleSearchHighlightRecompute()
+    (textView as? CodeEditorTextView)?.completionTextDidChange()
     DispatchQueue.main.async {
       self.text = textView.text ?? ""
       self.selectedRange = textView.selectedRange
@@ -77,6 +78,7 @@ class EditorTextViewDelegate: NSObject, UITextViewDelegate {
   }
   
   public func textViewDidChangeSelection(_ textView: UITextView) {
+    (textView as? CodeEditorTextView)?.completionSelectionDidChange()
     if self.lastSelectedRange != textView.selectedRange {
       let nstext = textView.text as NSString
       if let layoutManager = textView.layoutManager as? CodeEditorLayoutManager,

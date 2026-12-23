@@ -43,6 +43,7 @@ final class UserSettings: ObservableObject {
   private static let documentationFontSizeKey = "Documentation.fontSize"
   private static let consoleHighlightMatchingParenKey = "Console.highlightMatchingParen"
   private static let consoleExtendedKeyboardKey = "Console.extendedKeyboard"
+  private static let consoleSuggestCompletionsKey = "Console.suggestCompletions"
   private static let consoleExecOnReturnKey = "Console.execOnReturn"
   private static let consoleAutoIndentKey = "Console.schemeAutoIndent"
   private static let consoleHighlightSyntaxKey = "Console.schemeHighlightSyntax"
@@ -68,6 +69,7 @@ final class UserSettings: ObservableObject {
   private static let searchCaseSensitiveKey = "Editor.searchCaseSensitive"
   private static let searchRegularExpressionKey = "Editor.searchRegularExpression"
   private static let extendedKeyboardKey = "Editor.extendedKeyboard"
+  private static let editorSuggestCompletionsKey = "Editor.suggestCompletions"
   private static let rememberLastEditedFileKey = "Editor.rememberLastEditedFile"  
   private static let maxRecentFilesKey = "Editor.maxRecentFiles"
   private static let schemeAutoIndentKey = "Editor.schemeAutoIndent"
@@ -270,6 +272,14 @@ final class UserSettings: ObservableObject {
     }
   }
   
+  /// Show completions of Scheme names in the console while typing?
+  @Published var consoleSuggestCompletions: Bool {
+    didSet {
+      UserDefaults.standard.set(self.consoleSuggestCompletions,
+                                forKey: Self.consoleSuggestCompletionsKey)
+    }
+  }
+
   @Published var consoleExecOnReturn: Bool {
     didSet {
       UserDefaults.standard.set(self.consoleExecOnReturn,
@@ -369,6 +379,14 @@ final class UserSettings: ObservableObject {
     }
   }
   
+  /// Show completions of Scheme names in the editor while typing?
+  @Published var editorSuggestCompletions: Bool {
+    didSet {
+      UserDefaults.standard.set(self.editorSuggestCompletions,
+                                forKey: Self.editorSuggestCompletionsKey)
+    }
+  }
+
   @Published var rememberLastEditedFile: Bool {
     didSet {
       UserDefaults.standard.set(self.rememberLastEditedFile, forKey: Self.rememberLastEditedFileKey)
@@ -721,6 +739,8 @@ final class UserSettings: ObservableObject {
                                                               Self.consoleHighlightMatchingParenKey)
     self.consoleExtendedKeyboard = UserDefaults.standard.boolean(forKey:
                                                                   Self.consoleExtendedKeyboardKey)
+    self.consoleSuggestCompletions = UserDefaults.standard.boolean(
+      forKey: Self.consoleSuggestCompletionsKey, true)
     self.consoleExecOnReturn = UserDefaults.standard.boolean(forKey: Self.consoleExecOnReturnKey,
                                                              false)
     self.consoleAutoIndent = UserDefaults.standard.boolean(forKey: Self.consoleAutoIndentKey)
@@ -746,6 +766,8 @@ final class UserSettings: ObservableObject {
     self.searchRegularExpression = UserDefaults.standard.boolean(
       forKey: Self.searchRegularExpressionKey, false)
     self.extendedKeyboard = UserDefaults.standard.boolean(forKey: Self.extendedKeyboardKey)
+    self.editorSuggestCompletions = UserDefaults.standard.boolean(
+      forKey: Self.editorSuggestCompletionsKey, true)
     self.rememberLastEditedFile = UserDefaults.standard.boolean(forKey:
                                                                   Self.rememberLastEditedFileKey)
     self.maxRecentFiles = UserDefaults.standard.int(forKey: Self.maxRecentFilesKey, 10)

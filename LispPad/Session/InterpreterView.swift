@@ -303,6 +303,10 @@ struct InterpreterView: View {
             definitionHelp: { [weak interpreter = self.interpreter] name in
               interpreter?.definitionHelp(for: name)
             },
+            sessionCompletions: { [weak interpreter = self.interpreter,
+                                   docManager = self.docManager] prefix in
+              interpreter?.sessionCompletions(withPrefix: prefix, docManager: docManager) ?? []
+            },
             splitViewMode: self.$splitViewMode,
             console: interpreter.console,
             contentBatch: $interpreter.contentBatch,

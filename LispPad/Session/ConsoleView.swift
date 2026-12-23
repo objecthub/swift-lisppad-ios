@@ -32,6 +32,15 @@ struct ConsoleView: View {
   @EnvironmentObject var interpreter: Interpreter
   @EnvironmentObject var settings: UserSettings
   @State var dynamicHeight: CGFloat = 100
+
+  /// The height of the completion strip above the keyboard; the input line moves up by it
+  @State var completionStripHeight: CGFloat = 0
+
+  /// Changes when the user stops dragging the keyboard; see `draggedKeyboardHeight`
+  @State var keyboardDragCount: Int = 0
+
+  /// How much too high the system places the input line while the keyboard is being hidden
+  @State var excessKeyboardInset: CGFloat = 0
   @State var sentinelVisible: Bool = true
   @State var scrollToBottomRequest: Int = 0
   @State var executeMenuPresented: Bool = false
@@ -54,6 +63,9 @@ struct ConsoleView: View {
 
   /// Returns the quick help for a binding of the session
   let definitionHelp: (String) -> DefinitionHelp?
+
+  /// Returns the completions of a name from the bindings of the session
+  let sessionCompletions: (String) -> [CompletionItem]
   
   @Binding var splitViewMode: SideBySideMode
   @ObservedObject var console: Console
@@ -276,9 +288,11 @@ struct ConsoleView: View {
                     selectedRange: self.$state.consoleInputRange,
                     focused: self.$state.focused,
                     calculatedHeight: self.$dynamicHeight,
+                    completionStripHeight: self.$completionStripHeight,
                     update: self.$updateConsole,
                     keyboardObserver: self.keyboardObserver,
                     definitionHelp: self.definitionHelp,
+                    sessionCompletions: self.sessionCompletions,
                     // While the submit button's long-press menu is open, its bottom-most
                     // item sits right above this field. Without this, a tap there can be
                     // stolen by the console text view (which grabs touches to place the
@@ -637,8 +651,21 @@ struct ConsoleView: View {
   }
 
   var body: some View {
+    GeometryReader { geo in
+      self.content(draggedKeyboardHeight:
+                     self.draggedKeyboardHeight(bottom: geo.frame(in: .global).maxY,
+                                                dragCount: self.keyboardDragCount))
+    }
+  }
+
+  private func content(draggedKeyboardHeight: CGFloat) -> some View {
     VStack(alignment: .leading, spacing: 0) {
       GeometryReader { geo in
+        // The pages extend to the bottom of the screen, behind the input field and the keyboard.
+        // The height is set explicitly, because it depends on the version of iOS whether the
+        // `TabView` includes the bottom safe area in the height it offers to its pages (iOS 27.3
+        // doesn't). The bottom insets of the pages rely on them ending at the screen's bottom.
+        let pageHeight = geo.size.height + geo.safeAreaInsets.bottom
         TabView(selection: self.$state.consoleTab) {
           LogView(font: self.font,
                   state: self.state,
@@ -647,6 +674,7 @@ struct ConsoleView: View {
                   input: self.$state.consoleInput,
                   showSheet: self.$showSheet,
                   showModal: self.$showModal)
+          .frame(height: pageHeight, alignment: .top)
           .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: {
             self.measured(page: 0, top: $0)
           }
@@ -716,6 +744,7 @@ struct ConsoleView: View {
               self.scrollToBottomRequest += 1
             }
           }
+          .frame(height: pageHeight, alignment: .top)
           .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: {
             self.measured(page: 1, top: $0)
           }
@@ -725,6 +754,7 @@ struct ConsoleView: View {
                       width: geo.size.width,
                       state: self.state,
                       showModal: self.$showModal)
+            .frame(height: pageHeight, alignment: .top)
             .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).minY } action: {
               self.measured(page: 2, top: $0)
             }
@@ -759,9 +789,26 @@ struct ConsoleView: View {
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {
       self.control
+        .padding(.bottom, self.completionStripHeight + draggedKeyboardHeight -
+                          self.excessKeyboardInset)
     }
     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
       self.viewBottom = $0
+      // The system corrected the bottom edge itself
+      if self.excessKeyboardInset != 0.0 {
+        self.excessKeyboardInset = 0.0
+      }
+    }
+    .onReceive(NotificationCenter.default.publisher(for: CompletionRoom.keyboardChanged)) { _ in
+      if CompletionRoom.shared.keyboardFrame == nil {
+        self.keyboardWillHide()
+      }
+    }
+    .onReceive(NotificationCenter.default.publisher(for: iPhoneKeyboard.dragEnded)) { _ in
+      // The system may have started hiding the keyboard before the drag ended
+      withAnimation(Self.keyboardHideAnimation) {
+        self.keyboardDragCount += 1
+      }
     }
     // Once the view's bottom edge or the focus has settled, make sure that the keyboard inset
     // SwiftUI applied to this view is still the right one.
@@ -769,6 +816,33 @@ struct ConsoleView: View {
       try? await Task.sleep(for: .milliseconds(200))
       if !Task.isCancelled {
         self.checkKeyboardInset()
+      }
+    }
+  }
+
+  /// While the user drags the keyboard down, SwiftUI's keyboard inset does not include the
+  /// extended keyboard on iPhones, which would cover the input field. This returns the missing
+  /// height, which is added below the input field during the drag, and 0 otherwise. `bottom` is
+  /// the bottom edge of this view.
+  ///
+  /// This is computed while SwiftUI lays out this view for a new keyboard inset, instead of
+  /// being kept in a state. This way, the height changes together with the inset and with the
+  /// same animation. `dragCount` is only there to compute the height again after a drag.
+  private func draggedKeyboardHeight(bottom: CGFloat, dragCount: Int) -> CGFloat {
+    return iPhoneKeyboard.heightWhileDragged(bottom: bottom)
+  }
+
+  /// The animation with which the system hides the keyboard
+  static let keyboardHideAnimation = Animation.spring(response: 0.25, dampingFraction: 1.0)
+
+  /// Makes the input field move to its final position in a single motion when the keyboard is
+  /// hidden. The system moves it slightly too high first and corrects this with a jump once
+  /// the keyboard is gone.
+  private func keyboardWillHide() {
+    let excess = iPhoneKeyboard.excessInsetWhileHiding(bottom: self.viewBottom)
+    if excess != self.excessKeyboardInset {
+      withAnimation(Self.keyboardHideAnimation) {
+        self.excessKeyboardInset = excess
       }
     }
   }

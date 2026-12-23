@@ -83,6 +83,7 @@ struct PreferencesView: View {
           Toggle("Indent automatically", isOn: $settings.consoleAutoIndent)
           Toggle("Highlight syntax", isOn: $settings.consoleHighlightSyntax)
           Toggle("Markup known identifiers", isOn: $settings.consoleMarkupIdent)
+          Toggle("Suggest completions", isOn: $settings.consoleSuggestCompletions)
         }
       }
       .tabItem {
@@ -123,6 +124,7 @@ struct PreferencesView: View {
           Toggle("Indent automatically", isOn: $settings.schemeAutoIndent)
           Toggle("Highlight syntax", isOn: $settings.schemeHighlightSyntax)
           Toggle("Markup known identifiers", isOn: $settings.schemeMarkupIdent)
+          Toggle("Suggest completions", isOn: $settings.editorSuggestCompletions)
         }
         Section(header: Text("Markdown Mode")) {
           Toggle("Indent automatically", isOn: $settings.markdownAutoIndent)

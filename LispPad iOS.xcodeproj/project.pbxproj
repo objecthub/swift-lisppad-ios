@@ -77,6 +77,9 @@
 		CC59FA3626361A3900EDA3CB /* Open.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC59FA3526361A3900EDA3CB /* Open.swift */; };
 		CC5D0C1A2F3E4B5000A1B202 /* SchemeDefinitionScanner.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC5D0C1A2F3E4B5000A1B201 /* SchemeDefinitionScanner.swift */; };
 		CC5D0C1A2F3E4B5000A1B204 /* DefinitionHelp.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC5D0C1A2F3E4B5000A1B203 /* DefinitionHelp.swift */; };
+		CC5D0C1A2F3E4B5000A1B208 /* CompletionPopup.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC5D0C1A2F3E4B5000A1B207 /* CompletionPopup.swift */; };
+		CC5D0C1A2F3E4B5000A1B20A /* CompletionStrip.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC5D0C1A2F3E4B5000A1B209 /* CompletionStrip.swift */; };
+		CC5D0C1A2F3E4B5000A1B206 /* Completions.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC5D0C1A2F3E4B5000A1B205 /* Completions.swift */; };
 		CC624CD42735B46B005F15B3 /* TaskSerializer.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC624CD32735B46B005F15B3 /* TaskSerializer.swift */; };
 		CC6598CD27240997004C9B89 /* SessionLog.swift in Sources */ = {isa = PBXBuildFile; fileRef = CC6598CC27240997004C9B89 /* SessionLog.swift */; };
 		CC6598D82725859C004C9B89 /* log.sld in Copy Root/Libraries/lispkit */ = {isa = PBXBuildFile; fileRef = CC6598D52725846D004C9B89 /* log.sld */; };
@@ -723,6 +726,9 @@
 		CC59FA3526361A3900EDA3CB /* Open.swift */ = {isa = PBXFileReference; fileEncoding = 4; lastKnownFileType = sourcecode.swift; path = Open.swift; sourceTree = "<group>"; };
 		CC5D0C1A2F3E4B5000A1B201 /* SchemeDefinitionScanner.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SchemeDefinitionScanner.swift; sourceTree = "<group>"; };
 		CC5D0C1A2F3E4B5000A1B203 /* DefinitionHelp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DefinitionHelp.swift; sourceTree = "<group>"; };
+		CC5D0C1A2F3E4B5000A1B207 /* CompletionPopup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionPopup.swift; sourceTree = "<group>"; };
+		CC5D0C1A2F3E4B5000A1B209 /* CompletionStrip.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CompletionStrip.swift; sourceTree = "<group>"; };
+		CC5D0C1A2F3E4B5000A1B205 /* Completions.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Completions.swift; sourceTree = "<group>"; };
 		CC624CD32735B46B005F15B3 /* TaskSerializer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TaskSerializer.swift; sourceTree = "<group>"; };
 		CC624CDE27412F74005F15B3 /* (lispkit prolog).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit prolog).md"; sourceTree = "<group>"; };
 		CC624CE02741364E005F15B3 /* (lispkit math stats).md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = "(lispkit math stats).md"; sourceTree = "<group>"; };
@@ -1612,6 +1618,9 @@
 				CC1CBAE82F90578300D55310 /* CentralMenuButton.swift */,
 				CCEA5A0E263AC5DA00D78C62 /* TextFormatter.swift */,
 				CC5D0C1A2F3E4B5000A1B203 /* DefinitionHelp.swift */,
+				CC5D0C1A2F3E4B5000A1B207 /* CompletionPopup.swift */,
+				CC5D0C1A2F3E4B5000A1B209 /* CompletionStrip.swift */,
+				CC5D0C1A2F3E4B5000A1B205 /* Completions.swift */,
 				CC5D0C1A2F3E4B5000A1B201 /* SchemeDefinitionScanner.swift */,
 				CCC8565A261BADAD0080B96E /* CodeAnalyzer.swift */,
 				CC55DD8126492307001AAD10 /* DocStructure.swift */,
@@ -1863,6 +1872,9 @@
 				CCC8565D261CE5710080B96E /* TextDocument.swift in Sources */,
 				CCEA5A0F263AC5DA00D78C62 /* TextFormatter.swift in Sources */,
 				CC5D0C1A2F3E4B5000A1B204 /* DefinitionHelp.swift in Sources */,
+				CC5D0C1A2F3E4B5000A1B208 /* CompletionPopup.swift in Sources */,
+				CC5D0C1A2F3E4B5000A1B20A /* CompletionStrip.swift in Sources */,
+				CC5D0C1A2F3E4B5000A1B206 /* Completions.swift in Sources */,
 				CC5D0C1A2F3E4B5000A1B202 /* SchemeDefinitionScanner.swift in Sources */,
 				CCEEC7B3290DB83700D5BD53 /* DrawMapLibrary.swift in Sources */,
 				CCC8563B2616778D0080B96E /* FileManager.swift in Sources */,

@@ -233,6 +233,67 @@ final class DocumentationManager: ObservableObject {
     return [String](self.completions[start..<end])
   }
 
+  /// Returns a completion for the given documented name: its kind according to the type of the
+  /// symbol, its signature, and the first paragraph of its documentation as plain text. If
+  /// several libraries document the name, the library whose name comes first is used. Returns
+  /// `nil` if the name is not documented.
+  func completionItem(for name: String) -> CompletionItem? {
+    guard self.initialized else {
+      return nil
+    }
+    var found: (lib: [String], type: String, docs: Blocks)? = nil
+    for (lib, libDocs) in self.documentation {
+      if let (type, docs) = libDocs.doc(for: name),
+         found == nil || lib.lexicographicallyPrecedes(found!.lib) {
+        found = (lib, type, docs)
+      }
+    }
+    guard let (lib, type, docs) = found else {
+      return nil
+    }
+    var signature: String? = nil
+    var documentation: String? = nil
+    for block in docs {
+      guard case .paragraph(let text) = block else {
+        break
+      }
+      if signature == nil {
+        // The signature paragraph contains one or more bold signatures; use the one of `name`
+        for fragment in text {
+          guard case .strong(let sig) = fragment else {
+            continue
+          }
+          let str = collapsingWhitespace(sig.rawDescription)
+          if signature == nil {
+            signature = str
+          }
+          let start = str.hasPrefix("(") ? str.dropFirst() : str[...]
+          if start.prefix(while: { $0 != " " && $0 != ")" }) == name {
+            signature = str
+            break
+          }
+        }
+        if signature == nil {
+          signature = ""
+        }
+      } else {
+        let str = collapsingWhitespace(text.rawDescription)
+        documentation = str.count > 400 ? String(str.prefix(400)) + "…" : str
+        break
+      }
+    }
+    if signature == name || signature == "" {
+      signature = nil
+    }
+    return CompletionItem(name: name,
+                          kind: CompletionKind(documentationType: type),
+                          signature: signature,
+                          documentation: documentation,
+                          type: type,
+                          library: "(\(lib.joined(separator: " ")))",
+                          source: .library)
+  }
+
   /// Returns `true` if documentation is available for the given symbol name
   func documentationAvailable(for name: String) -> Bool {
     return self.symbols.contains(name)

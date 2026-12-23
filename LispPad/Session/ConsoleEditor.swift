@@ -34,10 +34,14 @@ struct ConsoleEditor: UIViewRepresentable {
   @Binding var selectedRange: NSRange
   @Binding var focused: Bool
   @Binding var calculatedHeight: CGFloat
+  /// The height of the completion strip shown above the keyboard, or 0 if it is hidden
+  @Binding var completionStripHeight: CGFloat
   @Binding var update: ((CodeEditorTextView) -> Void)?
   @ObservedObject var keyboardObserver: KeyboardObserver
   /// Returns the quick help for a binding of the session
   let definitionHelp: (String) -> DefinitionHelp?
+  /// Returns the completions of a name from the bindings of the session
+  let sessionCompletions: (String) -> [CompletionItem]
   let allowsHitTesting: Bool
   let defineAction: ((Block) -> Void)?
   let returnAction: (() -> Bool)?
@@ -71,6 +75,18 @@ struct ConsoleEditor: UIViewRepresentable {
                                       customReturn: self.customReturn)
     textView.delegate = context.coordinator
     textView.externalDefinitionHelp = self.definitionHelp
+    textView.externalCompletions = self.sessionCompletions
+    textView.onCompletionStripChange = {
+      [completionStripHeight = self.$completionStripHeight] height, withKeyboard in
+      if withKeyboard {
+        // The input line moves down together with the keyboard
+        withAnimation(ConsoleView.keyboardHideAnimation) {
+          completionStripHeight.wrappedValue = height
+        }
+      } else {
+        completionStripHeight.wrappedValue = height
+      }
+    }
     textView.showLineNumbers = false
     textView.highlightCurrentLine = false
     textView.isScrollEnabled = false
@@ -109,6 +125,7 @@ struct ConsoleEditor: UIViewRepresentable {
   public func updateUIView(_ textView: CodeEditorTextView, context: Context) {
     textView.keyboard.setup(for: textView)
     textView.externalDefinitionHelp = self.definitionHelp
+    textView.externalCompletions = self.sessionCompletions
     if textView.allowsHitTesting != self.allowsHitTesting {
       textView.allowsHitTesting = self.allowsHitTesting
     }
@@ -116,11 +133,15 @@ struct ConsoleEditor: UIViewRepresentable {
       textView.font = self.settings.inputFont
     }
     if textView.text != self.text {
-      if textView.text.isEmpty {
-        textView.textStorage.removeAttribute(.backgroundColor,
-          range: NSRange(location: 0, length: textView.textStorage.length))
-      }
+      // The new text takes over the attributes of the old one. Without this, the highlighting
+      // of a matching parenthesis would stick if the text is replaced while it is shown, e.g.
+      // by submitting a command right after typing a closing parenthesis.
+      textView.textStorage.removeAttribute(.backgroundColor,
+        range: NSRange(location: 0, length: textView.textStorage.length))
+      textView.typingAttributes[.backgroundColor] = nil
       textView.text = self.text
+      // The delegate is not told about this change, e.g. after a command was submitted
+      textView.completionTextDidChange()
     }
     if textView.selectedRange != self.selectedRange {
       textView.selectedRange = self.selectedRange

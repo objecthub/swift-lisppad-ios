@@ -88,11 +88,12 @@ final class iPadKeyboard: CodeEditorKeyboard {
                                             inset: false,
                                             tag: .toggleKeyboard,
                                             to: textView)
+        let complete = self.ipadIconButton("arrow.right.to.line", tag: .complete, to: textView)
         return .movableGroup(customizationIdentifier: "Scheme keyboard",
                              representativeItem: nil,
                              items: [indent, undent, comment, uncomment,
                                      cursorLeft, cursorRight, cursorUp,
-                                     cursorDown, cursorNav])
+                                     cursorDown, complete, cursorNav])
       } else {
         let dash = self.ipadButton("–", tag: .dash, to: textView)
         let times = self.ipadButton("*", tag: .times, to: textView)
@@ -108,11 +109,12 @@ final class iPadKeyboard: CodeEditorKeyboard {
                                             inset: false,
                                             tag: .toggleKeyboard,
                                             to: textView)
+        let complete = self.ipadIconButton("arrow.right.to.line", tag: .complete, to: textView)
         return .movableGroup(customizationIdentifier: "Scheme keyboard",
                              representativeItem: nil,
                              items: [dash, times, quote, doubleQuote,
                                      parenLeft, parenRight, equals,
-                                     question, cursorNav])
+                                     question, complete, cursorNav])
       }
     } else if self.showingCursorKeys {
       let indent = self.ipadIconButton("increase.indent", tag: .indent, to: textView)

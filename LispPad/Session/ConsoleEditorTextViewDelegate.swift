@@ -40,6 +40,7 @@ final class ConsoleEditorTextViewDelegate: EditorTextViewDelegate {
   }
   
   override public func textViewDidChange(_ textView: UITextView) {
+    (textView as? CodeEditorTextView)?.completionTextDidChange()
     doOnMainThreadAsync {
       self.text = textView.text ?? ""
       self.selectedRange = textView.selectedRange

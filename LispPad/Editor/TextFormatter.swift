@@ -500,6 +500,12 @@ struct TextFormatter {
     return name.isEmpty ? nil : name
   }
 
+  /// Returns true if `ch` does not belong to a name, e.g. a space or a parenthesis.
+  static func isNameDelimiter(_ ch: UniChar) -> Bool {
+    return isSpace(ch) || ch == LPAREN || ch == RPAREN || ch == LBRACKET || ch == RBRACKET ||
+           ch == SEMI || ch == QUOTE || ch == DQUOTE
+  }
+
   static func nameRange(in str: NSString, at: Int, moveRight: Bool = true) -> NSRange {
     var i = at - 1
     while i >= 0 && i < str.length {

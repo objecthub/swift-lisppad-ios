@@ -50,6 +50,7 @@ enum KeyTag: Int {
   case cursorDown
   case undo
   case redo
+  case complete
 }
 
 /// An extended keyboard accessory for `CodeEditorTextView`, providing quick access to
@@ -86,6 +87,31 @@ extension CodeEditorKeyboard {
       return self.editorType
     }
     return currentEditorType
+  }
+
+  /// Enables or dims the Complete key, if the keyboard has one.
+  func setCompleteKey(enabled: Bool, for textView: CodeEditorTextView) {
+    var views: [UIView] = []
+    if let accessory = textView.inputAccessoryView {
+      views.append(accessory)
+    }
+    for group in textView.inputAssistantItem.trailingBarButtonGroups {
+      for item in group.barButtonItems where item.tag == KeyTag.complete.rawValue {
+        if let view = item.customView {
+          views.append(view)
+        }
+      }
+    }
+    while let view = views.popLast() {
+      if let button = view as? UIButton, button.tag == KeyTag.complete.rawValue {
+        if button.isEnabled != enabled {
+          button.isEnabled = enabled
+          button.alpha = enabled ? 1.0 : 0.35
+        }
+      } else {
+        views.append(contentsOf: view.subviews)
+      }
+    }
   }
 
   func styleButton(_ button: UIButton, to textView: CodeEditorTextView) -> UIButton {
