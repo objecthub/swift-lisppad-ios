@@ -122,6 +122,92 @@ extension CodeEditorKeyboard {
   }
 }
 
+///
+/// Tells where the keys of the extended keyboard are on the screen if they are shown without the
+/// on-screen keyboard, i.e. if a hardware keyboard is used.
+///
+/// In this case, neither the keyboard notifications nor the layout guide of the keyboard are
+/// reliable. The keyboard is reported to be hidden while the keys are still shown, the reported
+/// frame can be the one of the hidden on-screen keyboard, it can be empty, or, for the floating
+/// shortcuts bar of iPads, it might not include the space below the bar. For this reason, the
+/// keys themselves are located.
+///
+enum ExtendedKeys {
+
+  /// Posted when keys are added to a window or removed from it. There might not be a keyboard
+  /// notification for this, e.g. if the app is launched with a hardware keyboard connected.
+  static let changed = Notification.Name("ExtendedKeys.changed")
+
+  /// The space between the top of the shortcuts bar of an iPad and its keys
+  private static let barMargin = CGFloat(4)
+
+  /// The keys are at the bottom of a window if there is at most this much space below them, in
+  /// addition to the bottom safe area
+  private static let maxBottomSpace = CGFloat(16)
+
+  /// If the keyboard is reported to begin at least this much above the keys, the on-screen
+  /// keyboard is shown and the user is dragging it down
+  private static let minKeyboardHeight = CGFloat(120)
+
+  /// All text views which might show an extended keyboard
+  private static let textViews = NSHashTable<CodeEditorTextView>.weakObjects()
+
+  static func register(_ textView: CodeEditorTextView) {
+    Self.textViews.add(textView)
+  }
+
+  /// Returns the top edge of the keys in the coordinates of `window` if they are at the bottom
+  /// of the window. The result is `nil` if there are no keys or if the on-screen keyboard is
+  /// below them.
+  static func topWithoutKeyboard(in window: UIWindow) -> CGFloat? {
+    guard let textView = Self.textViews.allObjects.first(where: {
+                           $0.isFirstResponder && $0.window === window }) else {
+      return nil
+    }
+    if let accessory = textView.inputAccessoryView {
+      return Self.frame(of: accessory, atBottomOf: window)?.minY
+    }
+    let assistant = textView.inputAssistantItem
+    for group in assistant.leadingBarButtonGroups + assistant.trailingBarButtonGroups {
+      for case let row? in group.barButtonItems.map(\.customView) {
+        if let frame = Self.frame(of: row, atBottomOf: window) {
+          return frame.minY - Self.barMargin
+        }
+      }
+    }
+    return nil
+  }
+
+  /// Returns how much the keys cover of a view with the bottom edge `bottom` in window
+  /// coordinates, or `nil` if the keys are not at the bottom of the window.
+  static func coveredHeight(bottom: CGFloat) -> CGFloat? {
+    guard let window = Self.textViews.allObjects.first(where: { $0.isFirstResponder })?.window,
+          let top = Self.topWithoutKeyboard(in: window) else {
+      return nil
+    }
+    return max(0, bottom - top)
+  }
+
+  private static func frame(of view: UIView, atBottomOf window: UIWindow) -> CGRect? {
+    guard let keysWindow = view.window, !view.isHidden else {
+      return nil
+    }
+    let frame = window.convert(view.convert(view.bounds, to: keysWindow), from: keysWindow)
+    let space = window.bounds.maxY - frame.maxY
+    guard frame.width > 0, frame.height > 0, space > -1.0,
+          space <= window.safeAreaInsets.bottom + Self.maxBottomSpace else {
+      return nil
+    }
+    if CompletionRoom.keyboardCoversBottom(of: window),
+       let keyboard = CompletionRoom.shared.keyboardFrame,
+       window.convert(keyboard, from: window.screen.coordinateSpace).minY <
+         frame.minY - Self.minKeyboardHeight {
+      return nil
+    }
+    return frame
+  }
+}
+
 /// Creates the `CodeEditorKeyboard` implementation appropriate for the current device idiom.
 func makeCodeEditorKeyboard(console: Bool,
                          editorType: FileExtensions.EditorType) -> CodeEditorKeyboard {

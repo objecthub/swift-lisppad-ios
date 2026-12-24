@@ -65,6 +65,11 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
       super.safeAreaInsetsDidChange()
       self.setNeedsLayout()
     }
+
+    override func didMoveToWindow() {
+      super.didMoveToWindow()
+      NotificationCenter.default.post(name: ExtendedKeys.changed, object: nil)
+    }
   }
 
   static let buttonSpace = CGFloat(5)

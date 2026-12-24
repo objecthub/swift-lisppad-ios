@@ -202,11 +202,7 @@ struct CodeEditor: UIViewRepresentable {
       } else {
         DispatchQueue.main.async {
           textView.becomeFirstResponder()
-          let keyboardViewEndFrame = textView.convert(self.keyboardObserver.rect,
-                                                      from: textView.window)
-          let bottomInset = (keyboardViewEndFrame.height > 25.0 ?
-            (keyboardViewEndFrame.height - (textView.window?.safeAreaInsets.bottom ?? 25.0)) : 0.0)
-            + textView.completionStripInset
+          let bottomInset = textView.bottomInsetForKeyboard
           textView.contentInset = UIEdgeInsets(top: 0, left: 0, bottom: bottomInset, right: 0)
           textView.scrollIndicatorInsets = textView.contentInset
           textView.selectedRange = pos
@@ -239,11 +235,7 @@ struct CodeEditor: UIViewRepresentable {
         }
       }
     } else /* if UIDevice.current.userInterfaceIdiom != .pad */ {
-      let keyboardViewEndFrame = textView.convert(self.keyboardObserver.rect,
-                                                  from: textView.window)
-      let bottomInset = (keyboardViewEndFrame.height > 25.0 ?
-        (keyboardViewEndFrame.height - (textView.window?.safeAreaInsets.bottom ?? 25.0)) : 0.0)
-        + textView.completionStripInset
+      let bottomInset = textView.bottomInsetForKeyboard
       // Only adjust the insets and scroll the selection into view if the keyboard
       // changed; `updateUIView` gets invoked for many unrelated state changes (e.g.
       // clearing the search term), and the editor must not jump back to the cursor

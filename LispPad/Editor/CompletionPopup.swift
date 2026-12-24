@@ -857,6 +857,10 @@ final class CompletionRoom: NSObject {
   /// The top of the keyboard in the coordinates of `window`, or `nil` if no keyboard covers
   /// the bottom of the window
   static func keyboardTop(in window: UIWindow) -> CGFloat? {
+    // With a hardware keyboard, the position of the keyboard is not reported reliably
+    if let top = ExtendedKeys.topWithoutKeyboard(in: window) {
+      return top
+    }
     guard let keyboard = Self.shared.keyboardFrame else {
       return nil
     }

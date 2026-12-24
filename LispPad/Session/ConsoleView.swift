@@ -653,13 +653,14 @@ struct ConsoleView: View {
 
   var body: some View {
     GeometryReader { geo in
-      self.content(draggedKeyboardHeight:
-                     self.draggedKeyboardHeight(bottom: geo.frame(in: .global).maxY,
-                                                dragCount: self.keyboardDragCount))
+      self.content(coveredHeight:
+                     self.coveredHeight(bottom: geo.frame(in: .global).maxY,
+                                        dragCount: self.keyboardDragCount,
+                                        changeCount: self.keyboardObserver.changeCount))
     }
   }
 
-  private func content(draggedKeyboardHeight: CGFloat) -> some View {
+  private func content(coveredHeight: CGFloat) -> some View {
     VStack(alignment: .leading, spacing: 0) {
       GeometryReader { geo in
         // The pages extend to the bottom of the screen, behind the input field and the keyboard.
@@ -790,7 +791,7 @@ struct ConsoleView: View {
     }
     .safeAreaInset(edge: .bottom, spacing: 0) {
       self.control
-        .padding(.bottom, self.completionStripHeight + draggedKeyboardHeight -
+        .padding(.bottom, self.completionStripHeight + coveredHeight -
                           self.excessKeyboardInset)
     }
     .onGeometryChange(for: CGFloat.self) { $0.frame(in: .global).maxY } action: {
@@ -821,15 +822,23 @@ struct ConsoleView: View {
     }
   }
 
-  /// While the user drags the keyboard down, SwiftUI's keyboard inset does not include the
-  /// extended keyboard on iPhones, which would cover the input field. This returns the missing
-  /// height, which is added below the input field during the drag, and 0 otherwise. `bottom` is
-  /// the bottom edge of this view.
+  /// Returns the height that is missing in SwiftUI's keyboard inset. It is added below the input
+  /// field, which would be covered otherwise. `bottom` is the bottom edge of this view. There are
+  /// two cases in which this is not 0:
+  ///
+  ///   - With a hardware keyboard, the inset often does not include the keys of the extended
+  ///     keyboard, or just a part of them.
+  ///   - While the user drags the keyboard down, the inset does not include the extended keyboard
+  ///     on iPhones.
   ///
   /// This is computed while SwiftUI lays out this view for a new keyboard inset, instead of
   /// being kept in a state. This way, the height changes together with the inset and with the
-  /// same animation. `dragCount` is only there to compute the height again after a drag.
-  private func draggedKeyboardHeight(bottom: CGFloat, dragCount: Int) -> CGFloat {
+  /// same animation. `dragCount` and `changeCount` are only there to compute the height again
+  /// after a drag and after the keyboard changed.
+  private func coveredHeight(bottom: CGFloat, dragCount: Int, changeCount: Int) -> CGFloat {
+    if let height = ExtendedKeys.coveredHeight(bottom: bottom) {
+      return height
+    }
     return iPhoneKeyboard.heightWhileDragged(bottom: bottom)
   }
 

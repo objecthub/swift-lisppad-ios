@@ -371,6 +371,7 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
                                            selector: #selector(hardwareKeyboardChanged),
                                            name: .GCKeyboardDidDisconnect,
                                            object: nil)
+    ExtendedKeys.register(self)
     // The room for completions depends on the keyboard
     _ = CompletionRoom.shared
     NotificationCenter.default.addObserver(self,
@@ -902,6 +903,17 @@ extension CodeEditorTextView {
       }
     }
     self.updateCompleteKey()
+  }
+
+  /// The inset needed at the bottom of the text of an editor, so that it is neither covered by
+  /// the keyboard nor by the completion strip. The bottom safe area is not included, because it
+  /// is added by the system.
+  var bottomInsetForKeyboard: CGFloat {
+    guard let window = self.window, let top = CompletionRoom.keyboardTop(in: window) else {
+      return self.completionStripInset
+    }
+    let covered = self.convert(self.bounds, to: window).maxY - top
+    return max(0, covered - self.safeAreaInsets.bottom) + self.completionStripInset
   }
 
   /// Returns the action showing the documentation of `name`, or `nil` if there is none.

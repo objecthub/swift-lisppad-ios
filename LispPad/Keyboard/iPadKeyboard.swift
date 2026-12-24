@@ -250,5 +250,10 @@ final class iPadKeyboard: CodeEditorKeyboard {
     override var intrinsicContentSize: CGSize {
       return CGSize(width: self.keysWidth, height: iPadKeyboard.barHeight)
     }
+
+    override func didMoveToWindow() {
+      super.didMoveToWindow()
+      NotificationCenter.default.post(name: ExtendedKeys.changed, object: nil)
+    }
   }
 }

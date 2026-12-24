@@ -77,34 +77,42 @@ extension View {
   }
 }
 
+/// Lets views determine again how much of them is covered by the keyboard whenever the keyboard
+/// changed. The keyboard may still move after the last notification, in particular if a hardware
+/// keyboard is used; this is why `changeCount` is incremented again once it has settled.
 class KeyboardObserver: ObservableObject {
-  @Published var softwareKeyboardVisible: Bool = false
-  @Published var rect: CGRect = .zero
-  
+  @Published private(set) var changeCount: Int = 0
+
+  private static let delays: [TimeInterval] = [0.1, 0.8]
+  private var updates: [DispatchWorkItem] = []
+  private var observers: [NSObjectProtocol] = []
+
   init() {
-    self.listenForKeyboardNotifications()
-  }
-  
-  private func listenForKeyboardNotifications() {
-    NotificationCenter.default.addObserver(forName: UIResponder.keyboardDidShowNotification,
-                                           object: nil,
-                                           queue: .main) { notification in
-      guard let userInfo = notification.userInfo,
-            let keyboardRect = userInfo[UIResponder.keyboardFrameEndUserInfoKey] as? NSValue else {
-        return
-      }
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-        self.softwareKeyboardVisible = true
-        self.rect = keyboardRect.cgRectValue
-      }
+    // Tracks the frame of the keyboard
+    _ = CompletionRoom.shared
+    for name in [CompletionRoom.keyboardChanged, ExtendedKeys.changed] {
+      self.observers.append(
+        NotificationCenter.default.addObserver(forName: name,
+                                               object: nil,
+                                               queue: .main) { [weak self] _ in
+          self?.scheduleUpdates()
+        })
     }
-    NotificationCenter.default.addObserver(forName: UIResponder.keyboardDidHideNotification,
-                                           object: nil,
-                                           queue: .main) { notification in
-      DispatchQueue.main.asyncAfter(deadline: .now() + 0.1) {
-        self.softwareKeyboardVisible = false
-        self.rect = .zero
+  }
+
+  deinit {
+    self.updates.forEach { $0.cancel() }
+    self.observers.forEach { NotificationCenter.default.removeObserver($0) }
+  }
+
+  private func scheduleUpdates() {
+    self.updates.forEach { $0.cancel() }
+    self.updates = Self.delays.map { delay in
+      let update = DispatchWorkItem { [weak self] in
+        self?.changeCount += 1
       }
+      DispatchQueue.main.asyncAfter(deadline: .now() + delay, execute: update)
+      return update
     }
   }
 }
