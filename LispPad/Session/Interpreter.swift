@@ -384,6 +384,10 @@ final class Interpreter: ContextDelegate, ObservableObject {
     self.envManager.reset()
     let context = Context(delegate: self)
     context.evaluator.maxCallStack = UserSettings.standard.maxCallTrace
+    // Aborting a program also needs to end waiting for input
+    context.evaluator.registerAbortHandler(for: self) { [weak self] in
+      self?.cancelRead()
+    }
     // Set up search paths for libraries
     if let internalUrl = Bundle.main.resourceURL?
                            .appendingPathComponent(Interpreter.lispPadLibrariesPath,
@@ -613,33 +617,42 @@ final class Interpreter: ContextDelegate, ObservableObject {
     }
   }
   
-  /// Reads a string from the console window.
+  /// Reads a string from the console window. This blocks until the user has submitted some
+  /// text. It returns `nil` if the program was aborted.
   func read() -> String? {
     DispatchQueue.main.sync {
       self.readingStatus = .accept
     }
     self.readingCondition.lock()
-    defer {
-      self.readingCondition.signal()
-      self.readingCondition.unlock()
-    }
     // Wait for self.readingStatus turning into .read(...)
-    while !self.isReady && self.readingStatus == .accept {
+    while !self.isReady && self.readingStatus == .accept && !self.isAbortionRequested {
       self.readingCondition.wait()
     }
-    if case .read(let text) = self.readingStatus {
-      DispatchQueue.main.sync {
-        self.readingStatus = .reject
-      }
+    let status = self.readingStatus
+    // The lock must not be held while waiting for the main thread, which might need it as well
+    self.readingCondition.unlock()
+    DispatchQueue.main.sync {
+      self.readingStatus = .reject
+    }
+    if case .read(let text) = status {
       return text + "\n"
     } else {
-      DispatchQueue.main.sync {
-        self.readingStatus = .reject
-      }
       return nil
     }
   }
-  
+
+  /// Was aborting the running program requested?
+  private var isAbortionRequested: Bool {
+    return self.context?.evaluator.isAbortionRequested() ?? false
+  }
+
+  /// Wakes up a program waiting for input in `read`, so that it notices that it was aborted.
+  private func cancelRead() {
+    self.readingCondition.lock()
+    self.readingCondition.broadcast()
+    self.readingCondition.unlock()
+  }
+
   public func trace(call proc: Procedure,
                     args: Exprs,
                     tailCall: Bool,
