@@ -733,20 +733,10 @@ final class Interpreter: ContextDelegate, ObservableObject {
       return []
     }
     let bindings = self.envManager.bindings
-    // The bindings are sorted: find the first one starting with `prefix`
-    var lo = 0
-    var hi = bindings.count
-    while lo < hi {
-      let mid = (lo + hi) / 2
-      if bindings[mid].identifier < prefix {
-        lo = mid + 1
-      } else {
-        hi = mid
-      }
-    }
     let environment = self.isReady ? self.context?.environment : nil
     var items: [CompletionItem] = []
-    var i = lo
+    // Bindings are sorted; find the first binding whose identifier starts with `prefix`
+    var i = self.envManager.firstBinding(prefix: prefix)
     while i < bindings.count && items.count < LispCompletions.maxItems {
       let symbol = bindings[i]
       let name = symbol.identifier
@@ -754,18 +744,23 @@ final class Interpreter: ContextDelegate, ObservableObject {
         break
       }
       if let environment {
-        var kind = CompletionKind.variable
+        var kind: CompletionKind
         switch environment[symbol] {
-          case .some(.procedure(_)):
+          case .none, .undef, .uninit(_):
+            i += 1
+            continue
+          case .procedure(_):
             kind = .procedure
-          case .some(.special(_)):
+          case .special(_):
             kind = .syntax
-          case .some(.record(let record)):
+          case .record(let record):
             if case .recordType = record.kind {
               kind = .type
+            } else {
+              kind = .variable
             }
           default:
-            break
+            kind = .variable
         }
         let documentation = environment.documentation(symbol)
                                        .flatMap(Docstring.normalized)
@@ -794,11 +789,13 @@ final class Interpreter: ContextDelegate, ObservableObject {
     }
     var kind = CompletionKind.variable
     switch environment[symbol] {
-      case .some(.procedure(_)):
+      case .none, .undef, .uninit(_):
+        return nil
+      case .procedure(_):
         kind = .procedure
-      case .some(.special(_)):
+      case .special(_):
         kind = .syntax
-      case .some(.record(let record)):
+      case .record(let record):
         if case .recordType = record.kind {
           kind = .type
         }
@@ -814,7 +811,10 @@ final class Interpreter: ContextDelegate, ObservableObject {
 
   /// This is called whenever a symbol is bound in an environment
   func bound(symbol: Symbol, in: LispKit.Environment) {
-    self.envManager.add(symbol: symbol)
+    // We are only interested in symbols bound in the global context environment
+    if let env = self.context?.environment, `in` === env {
+      self.envManager.add(symbol: symbol)
+    }
   }
 
   /// This is called whenever garbage collection was called

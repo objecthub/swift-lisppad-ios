@@ -25,27 +25,43 @@ import LispKit
 final class EnvironmentManager: ObservableObject {
   @Published var bindings: [Symbol] = []
   
-  func add(symbol: Symbol) {
-    EnvironmentManager.insert(symbol: symbol, into: &self.bindings)
-  }
-  
-  private static func insert(symbol: Symbol, into bindings: inout [Symbol]) {
-    let identifier = symbol.identifier
+  func firstBinding(prefix: String) -> Int {
+    let bindings = self.bindings
     var lo = 0
-    var hi = bindings.count - 1
-    while lo <= hi {
+    var hi = bindings.count
+    while lo < hi {
       let mid = (lo + hi) / 2
-      let current = bindings[mid].identifier
-      if current < identifier {
+      if bindings[mid].identifier < prefix {
         lo = mid + 1
-      } else if identifier < current {
-        hi = mid - 1
       } else {
-        lo = mid
-        break
+        hi = mid
       }
     }
-    bindings.insert(symbol, at: lo)
+    return lo
+  }
+  
+  func add(symbol: Symbol) {
+    _ = EnvironmentManager.insert(symbol: symbol, into: &self.bindings)
+  }
+  
+  private static func insert(symbol: Symbol, into bindings: inout [Symbol]) -> Bool {
+    let identifier = symbol.identifier
+    var lo = 0
+    var hi = bindings.count
+    while lo < hi {
+      let mid = (lo + hi) / 2
+      if bindings[mid].identifier < identifier {
+        lo = mid + 1
+      } else {
+        hi = mid
+      }
+    }
+    if lo < bindings.count && bindings[lo].identifier == identifier {
+      return false
+    } else {
+      bindings.insert(symbol, at: lo)
+      return true
+    }
   }
   
   func reset() {
