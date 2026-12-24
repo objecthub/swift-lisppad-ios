@@ -452,7 +452,7 @@ final class CompletionStrip: NSObject {
   /// Returns `false` if nothing is shown.
   @discardableResult
   func show(explicitly: Bool) -> Bool {
-    guard let textView = self.textView else {
+    guard let textView = self.textView, textView.completesNames else {
       self.hide()
       return false
     }
@@ -669,7 +669,7 @@ final class CompletionStrip: NSObject {
 
   /// Updates the strip for the name in front of the cursor. In an editor, the strip is hidden
   /// if the cursor is not in the name whose completions are shown anymore. In the console, it
-  /// is hidden if the input is empty.
+  /// is hidden if the input is empty or is not a command.
   private func refresh() {
     guard self.isVisible, let textView = self.textView else {
       return
@@ -684,7 +684,7 @@ final class CompletionStrip: NSObject {
       _ = self.show(completions, explicitly: self.explicitly)
       return
     }
-    guard textView.textStorage.length > 0 else {
+    guard textView.textStorage.length > 0, textView.completesNames else {
       self.hide()
       return
     }

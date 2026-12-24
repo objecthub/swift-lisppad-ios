@@ -293,6 +293,7 @@ struct ConsoleView: View {
                     keyboardObserver: self.keyboardObserver,
                     definitionHelp: self.definitionHelp,
                     sessionCompletions: self.sessionCompletions,
+                    entersCommand: self.ready,
                     // While the submit button's long-press menu is open, its bottom-most
                     // item sits right above this field. Without this, a tap there can be
                     // stolen by the console text view (which grabs touches to place the

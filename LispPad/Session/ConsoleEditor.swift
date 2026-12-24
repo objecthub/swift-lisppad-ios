@@ -42,6 +42,9 @@ struct ConsoleEditor: UIViewRepresentable {
   let definitionHelp: (String) -> DefinitionHelp?
   /// Returns the completions of a name from the bindings of the session
   let sessionCompletions: (String) -> [CompletionItem]
+  /// Is a command being entered? Otherwise, a program is running, which might read the input,
+  /// and names are not completed.
+  let entersCommand: Bool
   let allowsHitTesting: Bool
   let defineAction: ((Block) -> Void)?
   let returnAction: (() -> Bool)?
@@ -76,6 +79,7 @@ struct ConsoleEditor: UIViewRepresentable {
     textView.delegate = context.coordinator
     textView.externalDefinitionHelp = self.definitionHelp
     textView.externalCompletions = self.sessionCompletions
+    textView.completionsEnabled = self.entersCommand
     textView.onCompletionStripChange = {
       [completionStripHeight = self.$completionStripHeight] height, withKeyboard in
       if withKeyboard {
@@ -126,6 +130,7 @@ struct ConsoleEditor: UIViewRepresentable {
     textView.keyboard.setup(for: textView)
     textView.externalDefinitionHelp = self.definitionHelp
     textView.externalCompletions = self.sessionCompletions
+    textView.completionsEnabled = self.entersCommand
     if textView.allowsHitTesting != self.allowsHitTesting {
       textView.allowsHitTesting = self.allowsHitTesting
     }

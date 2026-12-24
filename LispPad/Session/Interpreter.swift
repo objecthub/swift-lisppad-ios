@@ -723,17 +723,14 @@ final class Interpreter: ContextDelegate, ObservableObject {
   }
 
   /// Returns the completions for the bindings of the session starting with `prefix`, at most
-  /// `LispCompletions.maxItems`. While the interpreter is ready, the kinds and documentation
-  /// strings of the bindings are read from the environment; while it is evaluating something,
-  /// the environment must not be read, and the kinds are taken from the library documentation.
-  /// This needs to be called on the main thread.
-  func sessionCompletions(withPrefix prefix: String,
-                          docManager: DocumentationManager) -> [CompletionItem] {
-    guard !prefix.isEmpty else {
+  /// `LispCompletions.maxItems`. The kinds and documentation strings of the bindings are read
+  /// from the environment, which must not be done while the interpreter is evaluating something;
+  /// there are no completions then. This needs to be called on the main thread.
+  func sessionCompletions(withPrefix prefix: String) -> [CompletionItem] {
+    guard !prefix.isEmpty, self.isReady, let environment = self.context?.environment else {
       return []
     }
     let bindings = self.envManager.bindings
-    let environment = self.isReady ? self.context?.environment : nil
     var items: [CompletionItem] = []
     // Bindings are sorted; find the first binding whose identifier starts with `prefix`
     var i = self.envManager.firstBinding(prefix: prefix)
@@ -743,38 +740,31 @@ final class Interpreter: ContextDelegate, ObservableObject {
       guard name.hasPrefix(prefix) else {
         break
       }
-      if let environment {
-        var kind: CompletionKind
-        switch environment[symbol] {
-          case .none, .undef, .uninit(_):
-            i += 1
-            continue
-          case .procedure(_):
-            kind = .procedure
-          case .special(_):
-            kind = .syntax
-          case .record(let record):
-            if case .recordType = record.kind {
-              kind = .type
-            } else {
-              kind = .variable
-            }
-          default:
-            kind = .variable
-        }
-        let documentation = environment.documentation(symbol)
-                                       .flatMap(Docstring.normalized)
-                                       .map { Docstring.summary($0, limit: 400) }
-        items.append(CompletionItem(name: name,
-                                    kind: kind,
-                                    documentation: documentation,
-                                    source: .session))
-      } else {
-        items.append(CompletionItem(name: name,
-                                    kind: docManager.completionItem(for: name)?.kind ?? .variable,
-                                    source: .session))
-      }
       i += 1
+      let kind: CompletionKind
+      switch environment[symbol] {
+        case .none, .undef, .uninit(_):
+          continue
+        case .procedure(_):
+          kind = .procedure
+        case .special(_):
+          kind = .syntax
+        case .record(let record):
+          if case .recordType = record.kind {
+            kind = .type
+          } else {
+            kind = .variable
+          }
+        default:
+          kind = .variable
+      }
+      let documentation = environment.documentation(symbol)
+                                     .flatMap(Docstring.normalized)
+                                     .map { Docstring.summary($0, limit: 400) }
+      items.append(CompletionItem(name: name,
+                                  kind: kind,
+                                  documentation: documentation,
+                                  source: .session))
     }
     return items
   }

@@ -49,6 +49,26 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
   /// Without this, names are completed with the definitions of the program in the text.
   var externalCompletions: ((String) -> [CompletionItem])? = nil
 
+  /// Can names be completed at the moment? The console disables this while a program is running,
+  /// i.e. also when the input is read by the program and is not a command.
+  var completionsEnabled = true {
+    didSet {
+      guard self.completionsEnabled != oldValue else {
+        return
+      }
+      if self.completionsEnabled {
+        self.updateCompleteKey()
+      } else {
+        // This closes the completions after the current event
+        self.completionSelectionDidChange()
+        // Do not let the Complete key flicker for commands that only take a moment
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.2) { [weak self] in
+          self?.updateCompleteKey()
+        }
+      }
+    }
+  }
+
   /// The popup listing the completions of the name in front of the cursor
   private(set) lazy var completionPopup: CompletionPopup = {
     let popup = CompletionPopup()
@@ -805,9 +825,11 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
 ///
 extension CodeEditorTextView {
 
-  /// Are names completed in this text view? Only names in Scheme code are completed.
+  /// Are names completed in this text view? Only names in Scheme code are completed, and in the
+  /// console only while a command is entered.
   var completesNames: Bool {
-    return self.textStorageDelegate.console || self.textStorageDelegate.editorType == .scheme
+    return self.completionsEnabled &&
+           (self.textStorageDelegate.console || self.textStorageDelegate.editorType == .scheme)
   }
 
   /// Are completions shown with the popup? Otherwise, they are shown with the strip above the
