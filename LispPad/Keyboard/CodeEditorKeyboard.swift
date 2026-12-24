@@ -27,6 +27,7 @@ import GameController
 enum KeyTag: Int {
   case dismissKeyboard
   case toggleKeyboard
+  case plus
   case dash
   case times
   case quote
@@ -96,11 +97,7 @@ extension CodeEditorKeyboard {
       views.append(accessory)
     }
     for group in textView.inputAssistantItem.trailingBarButtonGroups {
-      for item in group.barButtonItems where item.tag == KeyTag.complete.rawValue {
-        if let view = item.customView {
-          views.append(view)
-        }
-      }
+      views.append(contentsOf: group.barButtonItems.compactMap { $0.customView })
     }
     while let view = views.popLast() {
       if let button = view as? UIButton, button.tag == KeyTag.complete.rawValue {

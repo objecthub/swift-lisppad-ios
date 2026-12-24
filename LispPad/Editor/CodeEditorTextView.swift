@@ -381,7 +381,11 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
 
   @objc private func keyboardFrameChanged(_ notification: Notification) {
     DispatchQueue.main.async { [weak self] in
-      self?.updateCompleteKey()
+      if let self {
+        // There might be space for more or fewer keys, e.g. after rotating the device
+        self.keyboard.setup(for: self)
+        self.updateCompleteKey()
+      }
     }
   }
 
@@ -576,6 +580,8 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
       case KeyTag.toggleKeyboard.rawValue:
         self.keyboard.toggleKeyboard(for: self)
         self.updateCompleteKey()
+      case KeyTag.plus.rawValue:
+        self.insertText("+")
       case KeyTag.dash.rawValue:
         self.insertText("-")
       case KeyTag.times.rawValue:

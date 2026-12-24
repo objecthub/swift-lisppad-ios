@@ -25,10 +25,46 @@ import UIKit
 /// `UIStackView` installed as the text view's `inputAccessoryView`.
 final class iPhoneKeyboard: CodeEditorKeyboard {
 
-  private enum KeyboardSize: Equatable {
-    case small
-    case medium
-    case large
+  /// The width of the iPhone 18 Pro in portrait: narrower keyboards have fewer keys
+  static let mediumWidth = CGFloat(402)
+
+  /// The width of the folded iPhone Duo in portrait: keyboards that are at least this wide
+  /// have all keys
+  static let largeWidth = CGFloat(466)
+
+  /// The view above the system keyboard showing the keys
+  private final class AccessoryView: UIInputView {
+
+    /// Called when the width available for keys changes, e.g. after rotating or unfolding the
+    /// device
+    var onWidthChange: ((CGFloat) -> Void)? = nil
+
+    /// The width for which the keys were laid out
+    var keysWidth: CGFloat = 0
+
+    /// The constraints for the leading and trailing edges of the keys
+    var leading: NSLayoutConstraint? = nil
+    var trailing: NSLayoutConstraint? = nil
+
+    override func layoutSubviews() {
+      // In landscape, the camera of an iPhone would cover keys. The safe area is the same on
+      // both sides then. If there is only one on one side, like for an unfolded iPhone Duo, the
+      // camera is in a corner at the top and does not get in the way of the keyboard.
+      let inset = min(self.safeAreaInsets.left, self.safeAreaInsets.right)
+      self.leading?.constant = inset
+      self.trailing?.constant = -inset
+      let width = self.bounds.width - 2 * inset
+      if width > 0 && width != self.keysWidth {
+        self.keysWidth = width
+        self.onWidthChange?(width)
+      }
+      super.layoutSubviews()
+    }
+
+    override func safeAreaInsetsDidChange() {
+      super.safeAreaInsetsDidChange()
+      self.setNeedsLayout()
+    }
   }
 
   static let buttonSpace = CGFloat(5)
@@ -56,7 +92,7 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
   /// so there is nothing to negotiate, and opting into self-sizing negotiation is what causes
   /// iOS to (sometimes) reserve the outgoing accessory view's height a second time when first
   /// responder moves to a *different* text view whose own accessory view has the same height.
-  private var accessoryView: UIView?
+  private var accessoryView: AccessoryView?
   private var accessoryStack: UIStackView?
 
   /// The text views that were set up with an extended keyboard
@@ -191,27 +227,40 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
     textView.reloadInputViews()
   }
   
+  /// Replaces the keys with the ones for a keyboard of the given width.
+  private func updateKeys(for textView: CodeEditorTextView, width: CGFloat) {
+    guard let stack = self.accessoryStack else {
+      return
+    }
+    for view in stack.arrangedSubviews {
+      stack.removeArrangedSubview(view)
+      view.removeFromSuperview()
+    }
+    for view in self.keyboardItems(for: textView, width: width) {
+      stack.addArrangedSubview(view)
+    }
+  }
+
   private func updateAccessoryView(for textView: CodeEditorTextView) {
-    let items = self.keyboardItems(for: textView)
-    if let stack = self.accessoryStack {
-      for view in stack.arrangedSubviews {
-        stack.removeArrangedSubview(view)
-        view.removeFromSuperview()
-      }
-      for view in items {
-        stack.addArrangedSubview(view)
-      }
+    if let accessoryView = self.accessoryView {
+      self.updateKeys(for: textView, width: accessoryView.keysWidth)
     } else {
-      let stack = UIStackView(arrangedSubviews: items)
+      // The keys are updated if the keyboard turns out to have a different width
+      let width = textView.window?.bounds.width ?? UIScreen.main.bounds.width
+      let stack = UIStackView(arrangedSubviews: self.keyboardItems(for: textView, width: width))
       stack.axis = .horizontal
       stack.alignment = .center
       stack.distribution = .fill
       stack.translatesAutoresizingMaskIntoConstraints = false
-      let inputView = UIInputView(frame: CGRect(x: 0,
-                                                y: 0,
-                                                width: UIScreen.main.bounds.width,
-                                                height: 44),
-                                  inputViewStyle: .keyboard)
+      let inputView = AccessoryView(frame: CGRect(x: 0, y: 0, width: width, height: 44),
+                                    inputViewStyle: .keyboard)
+      inputView.keysWidth = width
+      inputView.onWidthChange = { [weak self, weak textView] width in
+        if let self, let textView {
+          self.updateKeys(for: textView, width: width)
+          textView.updateCompleteKey()
+        }
+      }
       inputView.autoresizingMask = UIView.AutoresizingMask.flexibleRightMargin.union(.flexibleWidth)
       inputView.translatesAutoresizingMaskIntoConstraints = false
       inputView.isUserInteractionEnabled = true
@@ -223,14 +272,20 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
       backgroundView.translatesAutoresizingMaskIntoConstraints = false
       inputView.addSubview(backgroundView)
       inputView.addSubview(stack)
+      // Until the keys are updated for a smaller width, they do not fit into the view
+      let trailing = stack.trailingAnchor.constraint(equalTo: inputView.trailingAnchor)
+      trailing.priority = UILayoutPriority(999)
+      let leading = stack.leadingAnchor.constraint(equalTo: inputView.leadingAnchor)
+      inputView.leading = leading
+      inputView.trailing = trailing
       NSLayoutConstraint.activate([
         backgroundView.leadingAnchor.constraint(equalTo: inputView.leadingAnchor),
         backgroundView.trailingAnchor.constraint(equalTo: inputView.trailingAnchor),
         backgroundView.topAnchor.constraint(equalTo: inputView.topAnchor),
         backgroundView.bottomAnchor.constraint(equalTo: inputView.bottomAnchor,
                                                constant: iPhoneKeyboard.backgroundBleed),
-        stack.leadingAnchor.constraint(equalTo: inputView.leadingAnchor),
-        stack.trailingAnchor.constraint(equalTo: inputView.trailingAnchor),
+        leading,
+        trailing,
         stack.centerYAnchor.constraint(equalTo: inputView.centerYAnchor),
         inputView.heightAnchor.constraint(equalToConstant: 44)
       ])
@@ -250,18 +305,17 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
     }
   }
 
-  private func keyboardItems(for textView: CodeEditorTextView) -> [UIView] {
-    let smallestSize = min(UIScreen.main.bounds.width, UIScreen.main.bounds.height)
-    let kbd: KeyboardSize
-    if smallestSize >= 400 {
-      kbd = smallestSize >= 450 ? .large : .medium
-    } else {
-      kbd = .small
-    }
+  /// Returns the keys and the spaces between them for a keyboard of the given width.
+  private func keyboardItems(for textView: CodeEditorTextView, width: CGFloat) -> [UIView] {
+    let isMedium = width >= Self.mediumWidth
+    let isLarge = width >= Self.largeWidth
     let items: [UIView]
     if self.editorType == .scheme {
       // The Complete key is shown next to the key toggling the cursor keys in both key sets
-      let complete = self.iconButton("arrow.right.to.line", tag: .complete, to: textView)
+      let complete = self.iconButton("arrow.right.to.line",
+                                     color: "CompleteKeyColor",
+                                     tag: .complete,
+                                     to: textView)
       let close = self.iconButton("keyboard.chevron.compact.down",
                                   pressed: "keyboard",
                                   dark: true,
@@ -286,8 +340,9 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
         items = self.row([indent, undent, comment, uncomment,
                           cursorLeft, cursorRight, cursorUp, cursorDown],
                          trailing: [complete, cursorNav, close],
-                         width: smallestSize)
+                         width: width)
       } else {
+        let plus = self.textButton("+", tag: .plus, to: textView)
         let dash = self.textButton("–", tag: .dash, to: textView)
         let times = self.textButton("*", tag: .times, to: textView)
         let quote = self.textButton("'", tag: .quote, to: textView)
@@ -304,15 +359,15 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
                                         inset: false,
                                         tag: .toggleKeyboard,
                                         to: textView)
-        var leading = [dash, times, quote, doubleQuote, parenLeft, parenRight, equals]
-        if kbd == .large {
-          leading.append(hash)
-        }
-        if kbd == .large || kbd == .medium {
-          leading.append(exclamation)
+        var leading = [dash, times, quote, doubleQuote, parenLeft, parenRight]
+        if isLarge {
+          leading.insert(plus, at: 0)
+          leading.append(contentsOf: [equals, hash, exclamation])
+        } else if isMedium {
+          leading.append(contentsOf: [hash, exclamation])
         }
         leading.append(question)
-        items = self.row(leading, trailing: [complete, cursorNav, close], width: smallestSize)
+        items = self.row(leading, trailing: [complete, cursorNav, close], width: width)
       }
     } else if self.showingCursorKeys {
       let undo = self.iconButton("arrow.uturn.backward", tag: .undo, to: textView)
@@ -335,19 +390,13 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
                                   inset: false,
                                   tag: .dismissKeyboard,
                                   to: textView)
-      items = [self.fixedSpace(),
-               undo, self.fixedSpace(),
-               redo, self.fixedSpace(),
-               indent, self.fixedSpace(),
-               undent, self.fixedSpace(),
-               cursorLeft, self.fixedSpace(),
-               cursorRight, self.fixedSpace(),
-               cursorUp, self.fixedSpace(),
-               cursorDown, self.flexibleSpace(),
-               cursorNav, self.fixedSpace(),
-               close, self.fixedSpace()]
+      items = self.row([undo, redo, indent, undent,
+                        cursorLeft, cursorRight, cursorUp, cursorDown],
+                       trailing: [cursorNav, close],
+                       width: width)
     } else {
       let hash = self.textButton("#", tag: .hash, to: textView)
+      let plus = self.textButton("+", tag: .plus, to: textView)
       let dash = self.textButton("–", tag: .dash, to: textView)
       let underscore = self.textButton("_", tag: .underscore, to: textView)
       let times = self.textButton("*", tag: .times, to: textView)
@@ -369,35 +418,27 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
                                   inset: false,
                                   tag: .dismissKeyboard,
                                   to: textView)
-      var leading: [UIView] = [
-        self.fixedSpace(),
-        hash, self.fixedSpace(),
-        dash, self.fixedSpace(),
-        underscore, self.fixedSpace(),
-        times, self.fixedSpace(),
-        backquote, self.fixedSpace(),
-        doubleQuote, self.fixedSpace(),
-      ]
-      if kbd == .large || kbd == .medium {
+      var leading = [hash]
+      if isLarge {
+        leading.append(plus)
+      }
+      leading.append(contentsOf: [dash, underscore, times, backquote, doubleQuote])
+      if isMedium {
         leading.append(bracket)
-        leading.append(self.fixedSpace())
       }
-      if kbd == .large {
+      if isLarge {
         leading.append(question)
-        leading.append(self.fixedSpace())
       }
-      items = leading +
-              [parenLeft, self.fixedSpace(),
-               parenRight, self.flexibleSpace(),
-               cursorNav, self.fixedSpace(),
-               close, self.fixedSpace()]
+      leading.append(contentsOf: [parenLeft, parenRight])
+      items = self.row(leading, trailing: [cursorNav, close], width: width)
     }
     return items
   }
 
   /// Arranges keys in a row: the `leading` keys from the left, and the `trailing` keys at the
   /// right. If the keys do not fit into `width` with the regular key widths and spacing, the
-  /// regular keys get narrower, and the space between keys gets smaller.
+  /// regular keys get narrower, and the space between keys gets smaller. If this is not enough,
+  /// the regular keys get as narrow as needed.
   private func row(_ leading: [UIButton], trailing: [UIButton], width: CGFloat) -> [UIView] {
     let keys = leading + trailing
     let widthConstraints = keys.map { key in
@@ -407,10 +448,12 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
     var space = Self.buttonSpace
     if Self.buttonSpace + keyWidths.reduce(0, { $0 + $1 + Self.buttonSpace }) > width - 2 {
       space = Self.compactButtonSpace
-      for constraint in widthConstraints {
-        if let constraint, constraint.constant == Self.buttonWidth {
-          constraint.constant = Self.compactButtonWidth
-        }
+      let regular = widthConstraints.compactMap { $0 }.filter { $0.constant == Self.buttonWidth }
+      let fixed = keyWidths.reduce(0, +) - CGFloat(regular.count) * Self.buttonWidth
+      let room = width - 2 - fixed - CGFloat(keys.count + 1) * space
+      let keyWidth = min(Self.compactButtonWidth, room / CGFloat(max(regular.count, 1)))
+      for constraint in regular {
+        constraint.constant = keyWidth
       }
     }
     var items: [UIView] = [self.fixedSpace(space)]
@@ -460,6 +503,7 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
   private func iconButton(_ name: String,
                           pressed hl: String? = nil,
                           dark: Bool = false,
+                          color: String? = nil,
                           inset: Bool = true,
                           tag: KeyTag,
                           to textView: CodeEditorTextView) -> UIButton {
@@ -482,7 +526,7 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
       }
     }
     button.tintColor = .label
-    button.backgroundColor = UIColor(named: dark ? "DarkKeyColor" : "KeyColor")
+    button.backgroundColor = UIColor(named: color ?? (dark ? "DarkKeyColor" : "KeyColor"))
     button.translatesAutoresizingMaskIntoConstraints = false
     return self.styleButton(button, to: textView)
   }

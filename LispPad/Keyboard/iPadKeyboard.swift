@@ -21,15 +21,36 @@
 import Foundation
 import UIKit
 
-/// `CodeEditorKeyboard` implementation for iPad, rendering keys as a movable
-/// `UIBarButtonItemGroup` attached to the text view's input assistant item.
+/// `CodeEditorKeyboard` implementation for iPad, rendering keys as part of the shortcuts bar
+/// of the system keyboard, via the text view's input assistant item. The bar consists of two
+/// halves and the system never uses more than one half for the keys on one side, even if there
+/// is nothing on the other side. For this reason, the keys are spread over both halves.
 final class iPadKeyboard: CodeEditorKeyboard {
+
+  /// The keys shown on the two sides of the shortcuts bar
+  private struct Keys {
+    let leading: [UIButton]
+    let trailing: [UIButton]
+  }
+
+  /// On screens that are at least this wide, there is space for more keys. This is the case for
+  /// iPads in landscape and for large iPads also in portrait.
+  static let wideWidth = CGFloat(1000)
+
+  static let buttonSpace = CGFloat(8)
+  static let buttonWidth = CGFloat(44)
+  static let buttonHeight = CGFloat(40)
+  static let darkButtonHeight = CGFloat(32)
+  static let barHeight = CGFloat(44)
 
   let console: Bool
   var editorType: FileExtensions.EditorType
 
   /// Tracks whether cursor navigation keys are currently visible
   private var showingCursorKeys: Bool = false
+
+  /// Were the keys set up for a wide screen?
+  private var isWide: Bool = false
 
   init(console: Bool, editorType: FileExtensions.EditorType) {
     self.console = console
@@ -39,192 +60,195 @@ final class iPadKeyboard: CodeEditorKeyboard {
   func setup(for textView: CodeEditorTextView) {
     if self.shouldUseExtendedKeyboard {
       let currentEditorType = self.currentEditorType(for: textView)
-      if textView.inputAssistantItem.trailingBarButtonGroups.isEmpty ||
-         textView.inputAssistantItem.trailingBarButtonGroups.last!.barButtonItems.count < 7 {
+      // The shortcuts bar is as wide as the screen, even if the window is smaller
+      let screen = textView.window?.screen ?? UIScreen.main
+      let isWide = screen.bounds.width >= Self.wideWidth
+      if !self.isInstalled(for: textView) ||
+         currentEditorType != self.editorType ||
+         isWide != self.isWide {
         self.editorType = currentEditorType
-        textView.inputAssistantItem.trailingBarButtonGroups.append(self.barButtonGroup(for: textView))
-        textView.reloadInputViews()
-      } else if currentEditorType != self.editorType {
-        self.editorType = currentEditorType
-        if let last = textView.inputAssistantItem.trailingBarButtonGroups.last,
-           last.barButtonItems.count >= 7 {
-          textView.inputAssistantItem.trailingBarButtonGroups.removeLast()
-        }
-        textView.inputAssistantItem.trailingBarButtonGroups.append(self.barButtonGroup(for: textView))
-        textView.reloadInputViews()
+        self.isWide = isWide
+        self.install(self.keys(for: textView), for: textView)
       }
-    } else if let last = textView.inputAssistantItem.trailingBarButtonGroups.last,
-              last.barButtonItems.count >= 7 {
-      textView.inputAssistantItem.trailingBarButtonGroups.removeLast()
-      textView.reloadInputViews()
+    } else if self.isInstalled(for: textView) {
+      self.install(nil, for: textView)
     }
   }
 
   func toggleKeyboard(for textView: CodeEditorTextView) {
     self.showingCursorKeys.toggle()
-    if let last = textView.inputAssistantItem.trailingBarButtonGroups.last,
-       last.barButtonItems.count >= 7 {
-      let numGroups = textView.inputAssistantItem.trailingBarButtonGroups.count
-      textView.inputAssistantItem.trailingBarButtonGroups[numGroups - 1] =
-        self.barButtonGroup(for: textView)
-      textView.reloadInputViews()
+    if self.isInstalled(for: textView) {
+      self.install(self.keys(for: textView), for: textView)
     }
   }
 
-  private func barButtonGroup(for textView: CodeEditorTextView) -> UIBarButtonItemGroup {
-    if self.editorType == .scheme {
-      if self.showingCursorKeys {
-        let indent = self.ipadIconButton("increase.indent", tag: .indent, to: textView)
-        let undent = self.ipadIconButton("decrease.indent", tag: .undent, to: textView)
-        let comment = self.ipadIconButton("text.bubble", tag: .comment, to: textView)
-        let uncomment = self.ipadIconButton("bubble.left", tag: .uncomment, to: textView)
-        let cursorLeft = self.ipadButton("←", tag: .cursorLeft, to: textView)
-        let cursorRight = self.ipadButton("→", tag: .cursorRight, to: textView)
-        let cursorUp = self.ipadButton("↑", tag: .cursorUp, to: textView)
-        let cursorDown = self.ipadButton("↓", tag: .cursorDown, to: textView)
-        let cursorNav = self.ipadIconButton("arrow.up.arrow.down.circle.fill",
-                                            pressed: "arrow.up.arrow.down.circle",
-                                            dark: true,
-                                            inset: false,
-                                            tag: .toggleKeyboard,
-                                            to: textView)
-        let complete = self.ipadIconButton("arrow.right.to.line", tag: .complete, to: textView)
-        return .movableGroup(customizationIdentifier: "Scheme keyboard",
-                             representativeItem: nil,
-                             items: [indent, undent, comment, uncomment,
-                                     cursorLeft, cursorRight, cursorUp,
-                                     cursorDown, complete, cursorNav])
+  /// Is `group` a group of keys of this keyboard, as opposed to a group of the system, e.g. for
+  /// undo and redo?
+  private func isKeyGroup(_ group: UIBarButtonItemGroup) -> Bool {
+    return group.barButtonItems.contains { $0.customView is KeyRow }
+  }
+
+  private func isInstalled(for textView: CodeEditorTextView) -> Bool {
+    return textView.inputAssistantItem.trailingBarButtonGroups.contains(where: self.isKeyGroup)
+  }
+
+  /// Replaces the keys in the shortcuts bar with the given ones. The groups of the system are
+  /// kept.
+  private func install(_ keys: Keys?, for textView: CodeEditorTextView) {
+    let assistant = textView.inputAssistantItem
+    var leading = assistant.leadingBarButtonGroups.filter { !self.isKeyGroup($0) }
+    var trailing = assistant.trailingBarButtonGroups.filter { !self.isKeyGroup($0) }
+    if let keys {
+      leading.append(self.group(KeyRow(keys.leading, alignTrailing: false)))
+      trailing.append(self.group(KeyRow(keys.trailing, alignTrailing: true)))
+    }
+    assistant.leadingBarButtonGroups = leading
+    assistant.trailingBarButtonGroups = trailing
+    textView.reloadInputViews()
+  }
+
+  private func group(_ row: KeyRow) -> UIBarButtonItemGroup {
+    return UIBarButtonItemGroup(barButtonItems: [UIBarButtonItem(customView: row)],
+                                representativeItem: nil)
+  }
+
+  private func keys(for textView: CodeEditorTextView) -> Keys {
+    let cursorNav = self.iconButton(self.showingCursorKeys ? "arrow.up.arrow.down.circle.fill"
+                                                           : "arrow.up.arrow.down.circle",
+                                    pressed: self.showingCursorKeys
+                                               ? "arrow.up.arrow.down.circle"
+                                               : "arrow.up.arrow.down.circle.fill",
+                                    dark: true,
+                                    tag: .toggleKeyboard,
+                                    to: textView)
+    if self.showingCursorKeys {
+      let indent = self.iconButton("increase.indent", tag: .indent, to: textView)
+      let undent = self.iconButton("decrease.indent", tag: .undent, to: textView)
+      let cursorLeft = self.textButton("←", tag: .cursorLeft, to: textView)
+      let cursorRight = self.textButton("→", tag: .cursorRight, to: textView)
+      let cursorUp = self.textButton("↑", tag: .cursorUp, to: textView)
+      let cursorDown = self.textButton("↓", tag: .cursorDown, to: textView)
+      if self.editorType == .scheme {
+        let comment = self.iconButton("text.bubble", tag: .comment, to: textView)
+        let uncomment = self.iconButton("bubble.left", tag: .uncomment, to: textView)
+        let complete = self.iconButton("arrow.right.to.line", tag: .complete, to: textView)
+        return Keys(leading: [indent, undent, comment, uncomment],
+                    trailing: [cursorLeft, cursorRight, cursorUp, cursorDown,
+                               complete, cursorNav])
       } else {
-        let dash = self.ipadButton("–", tag: .dash, to: textView)
-        let times = self.ipadButton("*", tag: .times, to: textView)
-        let quote = self.ipadButton("'", tag: .quote, to: textView)
-        let doubleQuote = self.ipadButton("\"", tag: .doubleQuote, to: textView)
-        let parenLeft = self.ipadButton("(", tag: .parenLeft, to: textView)
-        let parenRight = self.ipadButton(")", tag: .parenRight, to: textView)
-        let equals = self.ipadButton("=", tag: .equals, to: textView)
-        let question = self.ipadButton("?", tag: .question, to: textView)
-        let cursorNav = self.ipadIconButton("arrow.up.arrow.down.circle",
-                                            pressed: "arrow.up.arrow.down.circle.fill",
-                                            dark: true,
-                                            inset: false,
-                                            tag: .toggleKeyboard,
-                                            to: textView)
-        let complete = self.ipadIconButton("arrow.right.to.line", tag: .complete, to: textView)
-        return .movableGroup(customizationIdentifier: "Scheme keyboard",
-                             representativeItem: nil,
-                             items: [dash, times, quote, doubleQuote,
-                                     parenLeft, parenRight, equals,
-                                     question, complete, cursorNav])
+        return Keys(leading: [indent, undent],
+                    trailing: [cursorLeft, cursorRight, cursorUp, cursorDown, cursorNav])
       }
-    } else if self.showingCursorKeys {
-      let indent = self.ipadIconButton("increase.indent", tag: .indent, to: textView)
-      let undent = self.ipadIconButton("decrease.indent", tag: .undent, to: textView)
-      let cursorLeft = self.ipadButton("←", tag: .cursorLeft, to: textView)
-      let cursorRight = self.ipadButton("→", tag: .cursorRight, to: textView)
-      let cursorUp = self.ipadButton("↑", tag: .cursorUp, to: textView)
-      let cursorDown = self.ipadButton("↓", tag: .cursorDown, to: textView)
-      let cursorNav = self.ipadIconButton("arrow.up.arrow.down.circle.fill",
-                                          pressed: "arrow.up.arrow.down.circle",
-                                          dark: true,
-                                          inset: false,
-                                          tag: .toggleKeyboard,
-                                          to: textView)
-      return .movableGroup(customizationIdentifier: "Scheme keyboard",
-                           representativeItem: nil,
-                           items: [indent, undent,
-                                   cursorLeft, cursorRight, cursorUp,
-                                   cursorDown, cursorNav])
     } else {
-      let hash = self.ipadButton("#", tag: .hash, to: textView)
-      let dash = self.ipadButton("–", tag: .dash, to: textView)
-      let underscore = self.ipadButton("_", tag: .underscore, to: textView)
-      let times = self.ipadButton("*", tag: .times, to: textView)
-      let backquote = self.ipadButton("`", tag: .backquote, to: textView)
-      let doubleQuote = self.ipadButton("\"", tag: .doubleQuote, to: textView)
-      let parenLeft = self.ipadButton("(", tag: .parenLeft, to: textView)
-      let parenRight = self.ipadButton(")", tag: .parenRight, to: textView)
-      let cursorNav = self.ipadIconButton("arrow.up.arrow.down.circle",
-                                      pressed: "arrow.up.arrow.down.circle.fill",
-                                      dark: true,
-                                      inset: false,
-                                      tag: .toggleKeyboard,
-                                      to: textView)
-      return .movableGroup(customizationIdentifier: "Text keyboard",
-                           representativeItem: nil,
-                           items: [hash, dash, underscore, times,
-                                   backquote, doubleQuote,
-                                   parenLeft, parenRight, cursorNav])
+      let plus = self.textButton("+", tag: .plus, to: textView)
+      let dash = self.textButton("–", tag: .dash, to: textView)
+      let times = self.textButton("*", tag: .times, to: textView)
+      let doubleQuote = self.textButton("\"", tag: .doubleQuote, to: textView)
+      let parenLeft = self.textButton("(", tag: .parenLeft, to: textView)
+      let parenRight = self.textButton(")", tag: .parenRight, to: textView)
+      if self.editorType == .scheme {
+        let quote = self.textButton("'", tag: .quote, to: textView)
+        let equals = self.textButton("=", tag: .equals, to: textView)
+        let question = self.textButton("?", tag: .question, to: textView)
+        let complete = self.iconButton("arrow.right.to.line", tag: .complete, to: textView)
+        let hash = self.textButton("#", tag: .hash, to: textView)
+        return Keys(leading: [plus, dash, times, equals] + (self.isWide ? [hash] : []),
+                    trailing: [quote, doubleQuote, parenLeft, parenRight,
+                               question, complete, cursorNav])
+      } else {
+        let hash = self.textButton("#", tag: .hash, to: textView)
+        let underscore = self.textButton("_", tag: .underscore, to: textView)
+        let backquote = self.textButton("`", tag: .backquote, to: textView)
+        return Keys(leading: [hash, plus, dash, underscore],
+                    trailing: [times, backquote, doubleQuote, parenLeft, parenRight, cursorNav])
+      }
     }
   }
 
-  private func ipadButton(_ title: String,
+  private func textButton(_ title: String,
                           tag: KeyTag,
-                          to textView: CodeEditorTextView) -> UIBarButtonItem {
+                          to textView: CodeEditorTextView) -> UIButton {
     let button = UIButton(type: .roundedRect)
-    button.tag = tag.rawValue
     button.setTitle(title, for: .normal)
     button.setTitleColor(.label, for: .normal)
     button.setTitleColor(UIColor(named: "KeyHighlightColor"), for: .highlighted)
     button.backgroundColor = UIColor(named: "PadKeyColor")
     button.titleLabel?.font = .systemFont(ofSize: 15)
-    button.heightAnchor.constraint(equalToConstant: 40).isActive = true
-    button.widthAnchor.constraint(equalToConstant: 44).isActive = true
-    button.translatesAutoresizingMaskIntoConstraints = false
-    return self.buttonItem(button, container: true, tag: tag, to: textView)
+    return self.key(button, height: Self.buttonHeight, tag: tag, to: textView)
   }
 
-  private func ipadIconButton(_ name: String,
-                              pressed hl: String? = nil,
-                              dark: Bool = false,
-                              inset: Bool = true,
-                              tag: KeyTag,
-                              to textView: CodeEditorTextView) -> UIBarButtonItem {
-    let imgConfig = UIImage.SymbolConfiguration(pointSize: 15, weight: .regular, scale: .default)
+  /// Returns a key showing a symbol. The symbol of a dark key is larger, but the key itself is
+  /// less high.
+  private func iconButton(_ name: String,
+                          pressed hl: String? = nil,
+                          dark: Bool = false,
+                          tag: KeyTag,
+                          to textView: CodeEditorTextView) -> UIButton {
+    let config = dark ? nil : UIImage.SymbolConfiguration(pointSize: 15,
+                                                          weight: .regular,
+                                                          scale: .default)
     let button = UIButton(type: .roundedRect)
-    button.tag = tag.rawValue
-    if inset {
-      button.heightAnchor.constraint(equalToConstant: 40).isActive = true
-      button.widthAnchor.constraint(equalToConstant: 44).isActive = true
-      button.setImage(UIImage(systemName: name, withConfiguration: imgConfig)!, for: .normal)
-      if let hl {
-        button.setImage(UIImage(systemName: hl, withConfiguration: imgConfig)!, for: .highlighted)
-      }
-    } else {
-      button.heightAnchor.constraint(equalToConstant: 32).isActive = true
-      button.widthAnchor.constraint(equalToConstant: 44).isActive = true
-      button.setImage(UIImage(systemName: name)!, for: .normal)
-      if let hl {
-        button.setImage(UIImage(systemName: hl)!, for: .highlighted)
-      }
+    button.setImage(UIImage(systemName: name, withConfiguration: config), for: .normal)
+    if let hl {
+      button.setImage(UIImage(systemName: hl, withConfiguration: config), for: .highlighted)
     }
     button.tintColor = .label
     button.backgroundColor = UIColor(named: dark ? "PadDarkKeyColor" : "PadKeyColor")
-    button.translatesAutoresizingMaskIntoConstraints = false
-    return self.buttonItem(button, container: true, tag: tag, to: textView)
+    return self.key(button,
+                    height: dark ? Self.darkButtonHeight : Self.buttonHeight,
+                    tag: tag,
+                    to: textView)
   }
 
-  private func buttonItem(_ button: UIButton,
-                          container: Bool = false,
-                          tag: KeyTag,
-                          to textView: CodeEditorTextView) -> UIBarButtonItem {
-    _ = self.styleButton(button, to: textView)
-    let item: UIBarButtonItem
-    if container {
-      let container = UIView()
-      container.translatesAutoresizingMaskIntoConstraints = false
-      container.addSubview(button)
+  private func key(_ button: UIButton,
+                   height: CGFloat,
+                   tag: KeyTag,
+                   to textView: CodeEditorTextView) -> UIButton {
+    button.tag = tag.rawValue
+    button.translatesAutoresizingMaskIntoConstraints = false
+    button.heightAnchor.constraint(equalToConstant: height).isActive = true
+    return self.styleButton(button, to: textView)
+  }
+
+  /// A row of keys of the same width. The keys get narrower if there is not enough space.
+  private final class KeyRow: UIView {
+
+    private let numKeys: Int
+
+    init(_ keys: [UIButton], alignTrailing: Bool) {
+      self.numKeys = keys.count
+      super.init(frame: .zero)
+      self.translatesAutoresizingMaskIntoConstraints = false
+      let stack = UIStackView(arrangedSubviews: keys)
+      stack.axis = .horizontal
+      stack.alignment = .center
+      stack.distribution = .fillEqually
+      stack.spacing = iPadKeyboard.buttonSpace
+      stack.translatesAutoresizingMaskIntoConstraints = false
+      self.addSubview(stack)
+      let width = stack.widthAnchor.constraint(equalToConstant: self.keysWidth)
+      width.priority = .defaultHigh
       NSLayoutConstraint.activate([
-        button.centerYAnchor.constraint(equalTo: container.centerYAnchor),
-        button.leadingAnchor.constraint(equalTo: container.leadingAnchor, constant: 4),
-        button.trailingAnchor.constraint(equalTo: container.trailingAnchor, constant: -4),
-        button.heightAnchor.constraint(equalToConstant: 40),
-        container.heightAnchor.constraint(equalToConstant: 44)
+        width,
+        stack.centerYAnchor.constraint(equalTo: self.centerYAnchor),
+        alignTrailing ? stack.trailingAnchor.constraint(equalTo: self.trailingAnchor)
+                      : stack.leadingAnchor.constraint(equalTo: self.leadingAnchor),
+        stack.widthAnchor.constraint(lessThanOrEqualTo: self.widthAnchor)
       ])
-      item = UIBarButtonItem(customView: container)
-    } else {
-      item = UIBarButtonItem(customView: button)
     }
-    item.tag = tag.rawValue
-    return item
+
+    required init?(coder: NSCoder) {
+      fatalError("KeyRow.init(coder:) not implemented")
+    }
+
+    /// The width of the row if there is enough space
+    private var keysWidth: CGFloat {
+      return CGFloat(self.numKeys) * (iPadKeyboard.buttonWidth + iPadKeyboard.buttonSpace) -
+             iPadKeyboard.buttonSpace
+    }
+
+    override var intrinsicContentSize: CGSize {
+      return CGSize(width: self.keysWidth, height: iPadKeyboard.barHeight)
+    }
   }
 }
