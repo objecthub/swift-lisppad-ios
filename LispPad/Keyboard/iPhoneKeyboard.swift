@@ -209,7 +209,8 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
 
   func setup(for textView: CodeEditorTextView) {
     Self.textViews.add(textView)
-    if self.shouldUseExtendedKeyboard {
+    if self.shouldUseExtendedKeyboard(for: textView) {
+      self.cancelRemoval(for: textView)
       let currentEditorType = self.currentEditorType(for: textView)
       if textView.inputAccessoryView == nil {
         self.editorType = currentEditorType
@@ -221,8 +222,10 @@ final class iPhoneKeyboard: CodeEditorKeyboard {
         textView.reloadInputViews()
       }
     } else if textView.inputAccessoryView != nil {
-      textView.inputAccessoryView = nil
-      textView.reloadInputViews()
+      self.scheduleRemoval(for: textView) { [weak textView] in
+        textView?.inputAccessoryView = nil
+        textView?.reloadInputViews()
+      }
     }
   }
 

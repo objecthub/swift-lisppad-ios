@@ -888,6 +888,25 @@ final class CompletionRoom: NSObject {
     return frame.minY
   }
 
+  /// The on-screen keyboard is at least this high. The shortcuts bar of an iPad and the extended
+  /// keyboard of an iPhone, which are shown with a hardware keyboard, are less high.
+  private static let minOnScreenKeyboardHeight = CGFloat(150)
+
+  /// Is the on-screen keyboard shown on the screen of `window`, as opposed to only the shortcuts
+  /// bar or the extended keyboard?
+  static func showsOnScreenKeyboard(in window: UIWindow) -> Bool {
+    let top: CGFloat
+    if !Self.usesLayoutGuide(in: window), let keyboard = Self.shared.keyboardFrame {
+      // This frame does not change while the user drags the keyboard down
+      top = keyboard.minY
+    } else if let keyboardTop = Self.keyboardTop(in: window) {
+      top = window.convert(CGPoint(x: 0, y: keyboardTop), to: window.screen.coordinateSpace).y
+    } else {
+      return false
+    }
+    return window.screen.bounds.maxY - top >= Self.minOnScreenKeyboardHeight
+  }
+
   /// The view of the view controller showing `textView`
   private static func controllerView(for textView: UIView) -> UIView? {
     var responder: UIResponder? = textView

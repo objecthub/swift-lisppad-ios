@@ -117,6 +117,9 @@ class CodeEditorTextView: UITextView, UIEditMenuInteractionDelegate {
 
   let keyboard: CodeEditorKeyboard
 
+  /// Removes the keys of the extended keyboard if they are still not needed shortly after
+  var keysRemoval: DispatchWorkItem? = nil
+
   var highlightCurrentLine: Bool {
     get {
       return self.internalHighlightCurrentLine

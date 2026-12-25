@@ -58,7 +58,8 @@ final class iPadKeyboard: CodeEditorKeyboard {
   }
 
   func setup(for textView: CodeEditorTextView) {
-    if self.shouldUseExtendedKeyboard {
+    if self.shouldUseExtendedKeyboard(for: textView) {
+      self.cancelRemoval(for: textView)
       let currentEditorType = self.currentEditorType(for: textView)
       // The shortcuts bar is as wide as the screen, even if the window is smaller
       let screen = textView.window?.screen ?? UIScreen.main
@@ -71,7 +72,11 @@ final class iPadKeyboard: CodeEditorKeyboard {
         self.install(self.keys(for: textView), for: textView)
       }
     } else if self.isInstalled(for: textView) {
-      self.install(nil, for: textView)
+      self.scheduleRemoval(for: textView) { [weak self, weak textView] in
+        if let self, let textView {
+          self.install(nil, for: textView)
+        }
+      }
     }
   }
 

@@ -76,10 +76,47 @@ protocol CodeEditorKeyboard: AnyObject {
 
 extension CodeEditorKeyboard {
 
-  var shouldUseExtendedKeyboard: Bool {
-    return (self.console ? UserSettings.standard.consoleExtendedKeyboard
-                         : UserSettings.standard.extendedKeyboard) &&
-           !(UserSettings.standard.disableExtendedKeyboard && GCKeyboard.coalesced != nil)
+  /// Should `textView` have an extended keyboard? If the extended keyboard is disabled for
+  /// hardware keyboards, it is still used while the on-screen keyboard is shown: a hardware
+  /// keyboard might not be in use even if it is connected, and the system sometimes reports one
+  /// that does not exist, e.g. if the device is connected to Xcode.
+  func shouldUseExtendedKeyboard(for textView: CodeEditorTextView) -> Bool {
+    guard self.console ? UserSettings.standard.consoleExtendedKeyboard
+                       : UserSettings.standard.extendedKeyboard else {
+      return false
+    }
+    guard UserSettings.standard.disableExtendedKeyboard, GCKeyboard.coalesced != nil else {
+      return true
+    }
+    guard let window = textView.window else {
+      return false
+    }
+    return CompletionRoom.showsOnScreenKeyboard(in: window)
+  }
+
+  /// Removes the extended keyboard of `textView` by calling `remove`, unless it is needed again
+  /// shortly after. While a keyboard is being shown, the system reports several frames, also
+  /// ones that are not visible. Removing the keys and adding them right away again can result in
+  /// keys which are not drawn, even though there is space reserved for them.
+  func scheduleRemoval(for textView: CodeEditorTextView, remove: @escaping () -> Void) {
+    guard textView.keysRemoval == nil else {
+      return
+    }
+    let removal = DispatchWorkItem { [weak self, weak textView] in
+      if let self, let textView {
+        textView.keysRemoval = nil
+        if !self.shouldUseExtendedKeyboard(for: textView) {
+          remove()
+        }
+      }
+    }
+    textView.keysRemoval = removal
+    DispatchQueue.main.asyncAfter(deadline: .now() + 0.3, execute: removal)
+  }
+
+  func cancelRemoval(for textView: CodeEditorTextView) {
+    textView.keysRemoval?.cancel()
+    textView.keysRemoval = nil
   }
 
   func currentEditorType(for textView: CodeEditorTextView) -> FileExtensions.EditorType {
